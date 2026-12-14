@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coffee Clicker Deluxe - 本格カフェ経営クリッカー</title>
+  <title>Coffee Clicker Grand Master</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- フィーバー演出用バナー -->
   <div id="fever-banner" class="fever-banner hidden">
     🔥 ゴールデンフィーバー中！生産力 <span id="fever-mult">7</span>倍！ (残り <span id="fever-time">30</span>秒)
   </div>
@@ -15,13 +14,23 @@
   <div class="game-container">
     <!-- 左側：コーヒーエリア -->
     <section class="coffee-section">
+      <div class="news-ticker">
+        <span id="news-text">📰 カフェがオープンしました！まずは1杯淹れてみましょう。</span>
+      </div>
+
       <header class="stats-header">
+        <div class="rank-badge" id="cafe-rank">見習いバリスタの屋台</div>
         <h1>☕ Coffee Clicker</h1>
-        <div id="prestige-badge" class="prestige-badge hidden">
-          👑 名声ボーナス: +<span id="prestige-bonus">0</span>%
+        <div class="badges-row">
+          <div id="prestige-badge" class="prestige-badge hidden">
+            👑 名声: +<span id="prestige-bonus">0</span>%
+          </div>
+          <div id="achieve-badge" class="achieve-badge">
+            🏆 実績: <span id="achieve-count">0</span>/<span id="achieve-total">0</span> (+<span id="achieve-bonus">0</span>%)
+          </div>
         </div>
         <div class="coffee-count"><span id="coffee-count">0</span> 杯</div>
-        <div class="cps-display">自動生産: <span id="cps">0.0</span> 杯/秒</div>
+        <div class="cps-display">自動生産: <span id="cps">0</span> 杯/秒</div>
         <div class="cpc-display">クリック力: <span id="cpc">1</span> 杯/回</div>
       </header>
 
@@ -31,13 +40,12 @@
           <span class="steam"></span>
           <span class="steam"></span>
         </div>
-        <button id="coffee-btn" class="coffee-cup" aria-label="コーヒーを淹れる">
-          ☕
-        </button>
+        <button id="coffee-btn" class="coffee-cup" aria-label="コーヒーを淹れる">☕</button>
       </div>
 
       <div class="controls">
-        <button id="prestige-btn" class="sub-btn prestige-btn">👑 転生する</button>
+        <button id="achieve-btn" class="sub-btn">🏆 実績一覧</button>
+        <button id="prestige-btn" class="sub-btn prestige-btn">👑 転生</button>
         <button id="save-btn" class="sub-btn">💾 セーブ</button>
         <button id="reset-btn" class="sub-btn danger">🗑️ 初期化</button>
       </div>
@@ -45,27 +53,39 @@
 
     <!-- 右側：アップグレード＆ショップエリア -->
     <section class="shop-section">
-      <!-- 研究（強化）エリア -->
       <div class="research-area">
         <h2>🔬 研究・スキル強化</h2>
-        <div id="research-list" class="research-list">
-          <!-- JSで研究アイコンを生成 -->
-        </div>
+        <div id="research-list" class="research-list"></div>
       </div>
 
-      <!-- 設備・スタッフエリア -->
-      <h2>🏪 カフェ設備・スタッフ</h2>
-      <div id="shop-list" class="shop-list">
-        <!-- JSで設備を生成 -->
+      <div class="shop-header">
+        <h2>🏪 カフェ設備・スタッフ</h2>
+        <div class="buy-mode">
+          <button class="mode-btn active" data-mult="1">×1</button>
+          <button class="mode-btn" data-mult="10">×10</button>
+          <button class="mode-btn" data-mult="100">×100</button>
+        </div>
       </div>
+      <div id="shop-list" class="shop-list"></div>
     </section>
   </div>
 
-  <!-- 転生確認モーダル -->
+  <!-- 実績モーダル -->
+  <div id="achieve-modal" class="modal hidden">
+    <div class="modal-content wide-modal">
+      <h2>🏆 実績トロフィー（1つ達成ごとに生産力 +2%）</h2>
+      <div id="achieve-grid" class="achieve-grid"></div>
+      <div class="modal-actions">
+        <button id="close-achieve" class="sub-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 転生モーダル -->
   <div id="prestige-modal" class="modal hidden">
     <div class="modal-content">
       <h2>👑 カフェのフランチャイズ化（転生）</h2>
-      <p>現在のコーヒーと設備・研究をすべてリセットする代わりに、永久的な<strong>「名声ポイント」</strong>を獲得します。</p>
+      <p>コーヒーと設備・研究をリセットする代わりに、永久的な<strong>「名声ポイント（1ptにつき全生産+10%）」</strong>を獲得します。（実績は引き継がれます）</p>
       <div class="prestige-info">
         <p>現在の名声: <strong id="current-prestige">0</strong> pt (+<span id="current-bonus">0</span>%)</p>
         <p>今回獲得できる名声: <strong id="gain-prestige" class="highlight">+0</strong> pt</p>
@@ -78,7 +98,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast">セーブしました！</div>
+  <div id="toast" class="toast">通知</div>
   <script src="script.js"></script>
 </body>
 </html>
