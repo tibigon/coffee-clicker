@@ -1,0 +1,265 @@
+:root {
+  --bg-color: #f4ece1;
+  --panel-bg: #fffaf3;
+  --primary: #5c3a21;
+  --secondary: #8c5a32;
+  --accent: #d97724;
+  --text: #332216;
+  --border: #e0d0bc;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.game-container {
+  display: flex;
+  width: 95%;
+  max-width: 1000px;
+  height: 85vh;
+  background: var(--panel-bg);
+  border-radius: 20px;
+  box-shadow: 0 15px 35px rgba(92, 58, 33, 0.15);
+  overflow: hidden;
+  border: 2px solid var(--border);
+}
+
+/* 左側：コーヒーエリア */
+.coffee-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30px;
+  background: radial-gradient(circle at center, #fffdf9 0%, #f0e2d0 100%);
+  border-right: 2px solid var(--border);
+  position: relative;
+}
+
+.stats-header {
+  text-align: center;
+}
+
+.stats-header h1 {
+  font-size: 1.5rem;
+  color: var(--primary);
+  margin-bottom: 10px;
+}
+
+.coffee-count {
+  font-size: 2.8rem;
+  font-weight: bold;
+  color: var(--primary);
+}
+
+.cps-display {
+  font-size: 1rem;
+  color: var(--secondary);
+  margin-top: 5px;
+}
+
+/* コーヒーカップ＆湯気 */
+.cup-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.steam-container {
+  display: flex;
+  gap: 15px;
+  margin-bottom: -10px;
+  height: 40px;
+}
+
+.steam {
+  width: 8px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 10px;
+  filter: blur(4px);
+  animation: rise 2.5s infinite ease-in-out;
+}
+
+.steam:nth-child(2) { animation-delay: 0.8s; }
+.steam:nth-child(3) { animation-delay: 1.6s; }
+
+@keyframes rise {
+  0% { transform: translateY(10px) scaleX(1); opacity: 0; }
+  50% { opacity: 0.8; }
+  100% { transform: translateY(-25px) scaleX(1.5); opacity: 0; }
+}
+
+.coffee-cup {
+  font-size: 8rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+}
+
+.coffee-cup:hover {
+  transform: scale(1.05);
+}
+
+.coffee-cup:active {
+  transform: scale(0.92);
+}
+
+/* クリック時の浮遊テキスト */
+.floating-text {
+  position: fixed;
+  font-weight: bold;
+  font-size: 1.4rem;
+  color: var(--accent);
+  pointer-events: none;
+  animation: floatUp 0.8s ease-out forwards;
+  text-shadow: 0 2px 4px rgba(255,255,255,0.8);
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+}
+
+/* コントロールボタン */
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.sub-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--primary);
+  transition: 0.2s;
+}
+
+.sub-btn:hover { background: var(--bg-color); }
+.sub-btn.danger:hover { background: #ffe5e5; color: #c00; border-color: #f5c2c2; }
+
+/* 右側：ショップエリア */
+.shop-section {
+  flex: 1.1;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shop-section h2 {
+  color: var(--primary);
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+}
+
+.shop-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 5px;
+}
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px;
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.shop-item:hover:not(.disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.shop-item.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: #f5f5f5;
+}
+
+.item-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.item-icon {
+  font-size: 2.2rem;
+}
+
+.item-details h3 {
+  font-size: 1.1rem;
+  color: var(--primary);
+}
+
+.item-details p {
+  font-size: 0.85rem;
+  color: var(--secondary);
+}
+
+.item-cost {
+  font-weight: bold;
+  color: var(--accent);
+  margin-top: 4px;
+  font-size: 0.95rem;
+}
+
+.item-count {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: var(--border);
+}
+
+/* トースト通知 */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--primary);
+  color: white;
+  padding: 10px 24px;
+  border-radius: 30px;
+  font-size: 0.9rem;
+  transition: transform 0.3s ease;
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 768px) {
+  .game-container { flex-direction: column; height: 95vh; }
+  .coffee-section { border-right: none; border-bottom: 2px solid var(--border); padding: 15px; }
+  .coffee-cup { font-size: 5rem; }
+}
