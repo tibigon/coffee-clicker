@@ -1,1 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffee Clicker - カフェ経営クリッカー</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-container">
+    <!-- 左側：コーヒーエリア -->
+    <section class="coffee-section">
+      <header class="stats-header">
+        <h1>☕ Coffee Clicker</h1>
+        <div class="coffee-count"><span id="coffee-count">0</span> 杯</div>
+        <div class="cps-display">自動生産: <span id="cps">0.0</span> 杯/秒</div>
+      </header>
 
+      <div class="cup-wrapper">
+        <div class="steam-container">
+          <span class="steam"></span>
+          <span class="steam"></span>
+          <span class="steam"></span>
+        </div>
+        <button id="coffee-btn" class="coffee-cup" aria-label="コーヒーを淹れる">
+          ☕
+        </button>
+      </div>
+
+      <div class="controls">
+        <button id="save-btn" class="sub-btn">💾 手動セーブ</button>
+        <button id="reset-btn" class="sub-btn danger">🗑️ データ初期化</button>
+      </div>
+    </section>
+
+    <!-- 右側：アップグレード＆ショップエリア -->
+    <section class="shop-section">
+      <h2>🏪 カフェ設備・スタッフ</h2>
+      <div id="shop-list" class="shop-list">
+        <!-- JSで動的にアイテムを生成 -->
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">セーブしました！</div>
+  <script src="script.js"></script>
+</body>
+</html>
