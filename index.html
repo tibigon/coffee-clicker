@@ -3,31 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coffee Clicker Grand Master</title>
+  <title>Coffee Clicker ULTIMATE</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="fever-banner" class="fever-banner hidden">
-    🔥 ゴールデンフィーバー中！生産力 <span id="fever-mult">7</span>倍！ (残り <span id="fever-time">30</span>秒)
+    🔥 ゴールデンフィーバー中！生産力 7倍！ (残り <span id="fever-time">30</span>秒)
   </div>
 
   <div class="game-container">
-    <!-- 左側：コーヒーエリア -->
+    <!-- 左側：メインカフェエリア -->
     <section class="coffee-section">
       <div class="news-ticker">
-        <span id="news-text">📰 カフェがオープンしました！まずは1杯淹れてみましょう。</span>
+        <span id="news-text">📰 究極のカフェ経営へようこそ！まずはコーヒーを1杯淹れましょう。</span>
       </div>
 
       <header class="stats-header">
         <div class="rank-badge" id="cafe-rank">見習いバリスタの屋台</div>
-        <h1>☕ Coffee Clicker</h1>
+        <h1>☕ Coffee Clicker <span class="ult-tag">ULTIMATE</span></h1>
         <div class="badges-row">
-          <div id="prestige-badge" class="prestige-badge hidden">
-            👑 名声: +<span id="prestige-bonus">0</span>%
-          </div>
-          <div id="achieve-badge" class="achieve-badge">
-            🏆 実績: <span id="achieve-count">0</span>/<span id="achieve-total">0</span> (+<span id="achieve-bonus">0</span>%)
-          </div>
+          <div id="prestige-badge" class="prestige-badge hidden">👑 名声: +<span id="prestige-bonus">0</span>%</div>
+          <div id="achieve-badge" class="achieve-badge">🏆 実績: <span id="achieve-count">0</span>/<span id="achieve-total">0</span></div>
+          <div id="menu-badge" class="menu-badge">📖 図鑑: <span id="menu-count">1</span>/<span id="menu-total">12</span></div>
         </div>
         <div class="coffee-count"><span id="coffee-count">0</span> 杯</div>
         <div class="cps-display">自動生産: <span id="cps">0</span> 杯/秒</div>
@@ -36,22 +33,30 @@
 
       <div class="cup-wrapper">
         <div class="steam-container">
-          <span class="steam"></span>
-          <span class="steam"></span>
-          <span class="steam"></span>
+          <span class="steam"></span><span class="steam"></span><span class="steam"></span>
         </div>
         <button id="coffee-btn" class="coffee-cup" aria-label="コーヒーを淹れる">☕</button>
       </div>
 
+      <!-- 看板バリスタ育成バー -->
+      <div class="barista-box">
+        <div class="barista-info">
+          <span>🧑‍🍳 看板バリスタ <strong>Lv.<span id="barista-lv">1</span></strong></span>
+          <span class="barista-bonus">全効率 +<span id="barista-bonus">0</span>%</span>
+        </div>
+        <button id="train-btn" class="train-btn">✨ 特訓する (💰 <span id="train-cost">50</span> 杯)</button>
+      </div>
+
       <div class="controls">
-        <button id="achieve-btn" class="sub-btn">🏆 実績一覧</button>
+        <button id="menu-btn" class="sub-btn">📖 メニュー図鑑</button>
+        <button id="achieve-btn" class="sub-btn">🏆 実績</button>
         <button id="prestige-btn" class="sub-btn prestige-btn">👑 転生</button>
         <button id="save-btn" class="sub-btn">💾 セーブ</button>
         <button id="reset-btn" class="sub-btn danger">🗑️ 初期化</button>
       </div>
     </section>
 
-    <!-- 右側：アップグレード＆ショップエリア -->
+    <!-- 右側：ショップ＆研究エリア -->
     <section class="shop-section">
       <div class="research-area">
         <h2>🔬 研究・スキル強化</h2>
@@ -70,6 +75,32 @@
     </section>
   </div>
 
+  <!-- オフライン報酬モーダル -->
+  <div id="offline-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>💤 おかえりなさい！</h2>
+      <p>あなたがお店を離れている間（<strong id="offline-time">0</strong>分）、スタッフたちがコーヒーを淹れ続けました！</p>
+      <div class="prestige-info">
+        <p>放置中の獲得コーヒー</p>
+        <p class="highlight">+<span id="offline-gain">0</span> 杯</p>
+      </div>
+      <div class="modal-actions">
+        <button id="close-offline" class="btn-primary">受け取る！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メニュー図鑑モーダル -->
+  <div id="menu-modal" class="modal hidden">
+    <div class="modal-content wide-modal">
+      <h2>📖 コーヒーメニュー図鑑（1種解放ごとに生産力 +5%）</h2>
+      <div id="menu-grid" class="achieve-grid"></div>
+      <div class="modal-actions">
+        <button id="close-menu" class="sub-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 実績モーダル -->
   <div id="achieve-modal" class="modal hidden">
     <div class="modal-content wide-modal">
@@ -85,7 +116,7 @@
   <div id="prestige-modal" class="modal hidden">
     <div class="modal-content">
       <h2>👑 カフェのフランチャイズ化（転生）</h2>
-      <p>コーヒーと設備・研究をリセットする代わりに、永久的な<strong>「名声ポイント（1ptにつき全生産+10%）」</strong>を獲得します。（実績は引き継がれます）</p>
+      <p>コーヒーと設備・研究・バリスタLvをリセットし、永久的な<strong>「名声ポイント（1ptにつき全生産+10%）」</strong>を獲得します。（図鑑と実績は引き継がれます）</p>
       <div class="prestige-info">
         <p>現在の名声: <strong id="current-prestige">0</strong> pt (+<span id="current-bonus">0</span>%)</p>
         <p>今回獲得できる名声: <strong id="gain-prestige" class="highlight">+0</strong> pt</p>
