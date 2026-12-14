@@ -33,7 +33,7 @@ body {
 }
 
 .game-container {
-  display: flex; width: 96%; max-width: 1100px; height: 90vh;
+  display: flex; width: 96%; max-width: 1140px; height: 92vh;
   background: var(--panel-bg); border-radius: 20px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   overflow: hidden; border: 3px solid #6e472b;
@@ -43,7 +43,7 @@ body {
 .coffee-section {
   flex: 1; display: flex; flex-direction: column;
   justify-content: space-between; align-items: center;
-  padding: 15px 25px 25px;
+  padding: 12px 22px 18px;
   background: radial-gradient(circle at center, #fffdf9 0%, #eddcc7 100%);
   border-right: 2px solid var(--border);
   position: relative;
@@ -55,33 +55,39 @@ body {
 
 .news-ticker {
   width: 100%; background: var(--primary); color: #fce8c8;
-  padding: 6px 12px; border-radius: 8px; font-size: 0.82rem;
+  padding: 5px 10px; border-radius: 8px; font-size: 0.78rem;
   text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .stats-header { text-align: center; }
 .rank-badge {
   display: inline-block; background: #e8d5be; color: var(--primary);
-  font-size: 0.78rem; font-weight: bold; padding: 3px 12px;
-  border-radius: 12px; margin-bottom: 4px;
+  font-size: 0.75rem; font-weight: bold; padding: 2px 10px;
+  border-radius: 12px; margin-bottom: 3px;
 }
-.stats-header h1 { font-size: 1.4rem; color: var(--primary); margin-bottom: 6px; }
+.stats-header h1 { font-size: 1.35rem; color: var(--primary); margin-bottom: 5px; }
+.ult-tag {
+  background: linear-gradient(135deg, #d97724, #f5b014);
+  color: white; font-size: 0.65rem; padding: 2px 6px; border-radius: 6px;
+  vertical-align: middle;
+}
 
-.badges-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 6px; }
-.prestige-badge, .achieve-badge {
-  padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: bold;
+.badges-row { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; margin-bottom: 5px; }
+.prestige-badge, .achieve-badge, .menu-badge {
+  padding: 2px 8px; border-radius: 20px; font-size: 0.72rem; font-weight: bold;
 }
 .prestige-badge { background: linear-gradient(135deg, #f5b014, #d97724); color: white; }
 .achieve-badge { background: #5c3a21; color: #ffdf8e; }
+.menu-badge { background: #7a4e31; color: #fff4e0; }
 
-.coffee-count { font-size: 2.5rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
-.cps-display, .cpc-display { font-size: 0.92rem; color: var(--secondary); margin-top: 2px; font-weight: 600; }
+.coffee-count { font-size: 2.3rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+.cps-display, .cpc-display { font-size: 0.88rem; color: var(--secondary); margin-top: 1px; font-weight: 600; }
 
 /* カップ＆湯気 */
 .cup-wrapper { position: relative; display: flex; flex-direction: column; align-items: center; }
-.steam-container { display: flex; gap: 15px; margin-bottom: -10px; height: 40px; }
+.steam-container { display: flex; gap: 14px; margin-bottom: -10px; height: 34px; }
 .steam {
-  width: 8px; height: 30px; background: rgba(255, 255, 255, 0.9);
+  width: 7px; height: 26px; background: rgba(255, 255, 255, 0.9);
   border-radius: 10px; filter: blur(4px); animation: rise 2.5s infinite ease-in-out;
 }
 .steam:nth-child(2) { animation-delay: 0.8s; }
@@ -90,16 +96,33 @@ body {
 @keyframes rise {
   0% { transform: translateY(10px) scaleX(1); opacity: 0; }
   50% { opacity: 0.9; }
-  100% { transform: translateY(-25px) scaleX(1.5); opacity: 0; }
+  100% { transform: translateY(-22px) scaleX(1.5); opacity: 0; }
 }
 
 .coffee-cup {
-  font-size: 7.5rem; background: none; border: none; cursor: pointer;
+  font-size: 6.5rem; background: none; border: none; cursor: pointer;
   transition: transform 0.06s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   filter: drop-shadow(0 12px 18px rgba(74, 44, 24, 0.25));
 }
 .coffee-cup:hover { transform: scale(1.06); }
 .coffee-cup:active { transform: scale(0.9); }
+
+/* 看板バリスタ育成バー */
+.barista-box {
+  width: 100%; background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid var(--border); border-radius: 12px;
+  padding: 8px 12px; display: flex; justify-content: space-between; align-items: center;
+  gap: 8px;
+}
+.barista-info { display: flex; flex-direction: column; font-size: 0.82rem; color: var(--primary); }
+.barista-bonus { font-size: 0.74rem; color: var(--accent); font-weight: bold; }
+.train-btn {
+  padding: 6px 10px; background: var(--primary); color: #ffdf8e;
+  border: none; border-radius: 8px; font-size: 0.78rem; font-weight: bold;
+  cursor: pointer; transition: 0.15s; white-space: nowrap;
+}
+.train-btn:hover:not(:disabled) { background: var(--accent); color: white; }
+.train-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* パーティクル＆浮遊テキスト */
 .particle {
@@ -132,10 +155,10 @@ body {
 }
 
 /* コントロールボタン */
-.controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.controls { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
 .sub-btn {
-  padding: 7px 11px; border: 1px solid var(--border); background: white;
-  border-radius: 8px; cursor: pointer; font-size: 0.82rem; color: var(--primary);
+  padding: 6px 9px; border: 1px solid var(--border); background: white;
+  border-radius: 8px; cursor: pointer; font-size: 0.76rem; color: var(--primary);
   font-weight: 600; transition: 0.2s;
 }
 .sub-btn:hover { background: #f4ece1; }
@@ -143,12 +166,12 @@ body {
 .sub-btn.danger:hover { background: #ffe5e5; color: #c00; border-color: #f5c2c2; }
 
 /* 右側エリア */
-.shop-section { flex: 1.25; padding: 20px 25px; display: flex; flex-direction: column; overflow: hidden; }
-.shop-section h2 { font-size: 1.1rem; color: var(--primary); }
+.shop-section { flex: 1.25; padding: 18px 22px; display: flex; flex-direction: column; overflow: hidden; }
+.shop-section h2 { font-size: 1.08rem; color: var(--primary); }
 
-.research-area { margin-bottom: 14px; }
-.research-area h2 { margin-bottom: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--border); }
-.research-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; min-height: 78px; }
+.research-area { margin-bottom: 12px; }
+.research-area h2 { margin-bottom: 7px; padding-bottom: 4px; border-bottom: 2px solid var(--border); }
+.research-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; min-height: 76px; }
 
 .research-card {
   min-width: 145px; background: white; border: 2px solid var(--border);
@@ -157,36 +180,36 @@ body {
 }
 .research-card:hover:not(.disabled) { border-color: var(--gold); transform: translateY(-2px); }
 .research-card.disabled { opacity: 0.5; cursor: not-allowed; background: #f5f5f5; }
-.research-top { display: flex; align-items: center; gap: 5px; font-weight: bold; font-size: 0.82rem; color: var(--primary); }
-.research-desc { font-size: 0.72rem; color: var(--secondary); margin: 3px 0; }
-.research-cost { font-size: 0.8rem; font-weight: bold; color: var(--accent); }
+.research-top { display: flex; align-items: center; gap: 5px; font-weight: bold; font-size: 0.8rem; color: var(--primary); }
+.research-desc { font-size: 0.7rem; color: var(--secondary); margin: 3px 0; }
+.research-cost { font-size: 0.78rem; font-weight: bold; color: var(--accent); }
 
 .shop-header {
   display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--border);
+  margin-bottom: 9px; padding-bottom: 5px; border-bottom: 2px solid var(--border);
 }
 .buy-mode { display: flex; gap: 4px; }
 .mode-btn {
   padding: 3px 9px; border: 1px solid var(--border); background: white;
-  border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; color: var(--secondary);
+  border-radius: 6px; font-size: 0.76rem; font-weight: bold; cursor: pointer; color: var(--secondary);
 }
 .mode-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
 
-.shop-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 4px; }
+.shop-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
 .shop-item {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 11px 14px; background: white; border: 2px solid var(--border);
+  padding: 10px 14px; background: white; border: 2px solid var(--border);
   border-radius: 12px; cursor: pointer; transition: 0.15s;
 }
 .shop-item:hover:not(.disabled) { border-color: var(--accent); transform: translateY(-2px); }
 .shop-item.disabled { opacity: 0.55; cursor: not-allowed; background: #f5f5f5; }
 
 .item-info { display: flex; align-items: center; gap: 12px; }
-.item-icon { font-size: 2rem; }
-.item-details h3 { font-size: 1rem; color: var(--primary); }
-.item-details p { font-size: 0.8rem; color: var(--secondary); }
-.item-cost { font-weight: bold; color: var(--accent); margin-top: 2px; font-size: 0.88rem; }
-.item-count { font-size: 1.6rem; font-weight: 800; color: #cbb8a2; }
+.item-icon { font-size: 1.9rem; }
+.item-details h3 { font-size: 0.96rem; color: var(--primary); }
+.item-details p { font-size: 0.78rem; color: var(--secondary); }
+.item-cost { font-weight: bold; color: var(--accent); margin-top: 2px; font-size: 0.85rem; }
+.item-count { font-size: 1.5rem; font-weight: 800; color: #cbb8a2; }
 
 /* モーダル */
 .modal {
@@ -198,11 +221,11 @@ body {
   max-width: 440px; width: 92%; text-align: center;
   border: 2px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,0.4);
 }
-.wide-modal { max-width: 560px; }
-.modal-content h2 { color: var(--primary); margin-bottom: 12px; font-size: 1.15rem; }
+.wide-modal { max-width: 600px; }
+.modal-content h2 { color: var(--primary); margin-bottom: 12px; font-size: 1.12rem; }
 
 .achieve-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
   gap: 8px; max-height: 55vh; overflow-y: auto; margin-bottom: 15px; text-align: left;
 }
 .achieve-item {
@@ -214,7 +237,7 @@ body {
 .achieve-desc { font-size: 0.72rem; color: var(--secondary); margin-top: 3px; }
 
 .prestige-info { background: white; padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin: 12px 0; }
-.highlight { color: var(--accent); font-size: 1.2rem; }
+.highlight { color: var(--accent); font-size: 1.3rem; font-weight: bold; }
 .small-note { font-size: 0.76rem; color: #777; margin-top: 4px; }
 .modal-actions { display: flex; gap: 10px; justify-content: center; }
 .btn-primary {
@@ -234,5 +257,5 @@ body {
 @media (max-width: 768px) {
   .game-container { flex-direction: column; height: 95vh; }
   .coffee-section { border-right: none; border-bottom: 2px solid var(--border); padding: 10px; }
-  .coffee-cup { font-size: 4.5rem; }
+  .coffee-cup { font-size: 4.2rem; }
 }
