@@ -17,7 +17,7 @@
         <span class="plate-counter">完食数: <strong id="plates-count">0</strong> 皿</span>
       </div>
 
-      <!-- ファイター本体（SVGアニメーション） -->
+      <!-- ファイター本体（成長ランクで衣装＆オーラ進化） -->
       <div id="fighter-box" class="fighter-box"></div>
 
       <!-- 現在の料理と残り量ゲージ -->
@@ -29,8 +29,9 @@
         <div class="dish-hp-text">残り量: <span id="dish-hp">10</span> / <span id="dish-max-hp">10</span> g</div>
       </div>
 
-      <!-- 料理プレート（クリック対象） -->
-      <div class="plate-wrapper">
+      <!-- 料理プレート＆お皿タワー -->
+      <div class="plate-wrapper" style="gap: 15px;">
+        <div id="plate-stack" style="width:65px; height:140px; display:flex; align-items:flex-end;"></div>
         <button id="eat-btn" class="food-plate" aria-label="食べる"></button>
       </div>
 
@@ -45,6 +46,13 @@
 
       <div class="money-display">所持金: <span id="money">0</span> 円</div>
 
+      <!-- 必殺アクティブスキルバー -->
+      <div id="skill-bar" style="display:flex; gap:6px; width:95%; justify-content:center; margin:4px 0;">
+        <button id="sk-rush" class="sub-btn orange" style="flex:1;">🔥 爆食ラッシュ</button>
+        <button id="sk-water" class="sub-btn" style="flex:1; background:#e6f7ff; border-color:#91d5ff; color:#096dd9;">💧 氷水ガブ飲み</button>
+        <button id="sk-spice" class="sub-btn red" style="flex:1;">🌶️ 賞金3倍スパイス</button>
+      </div>
+
       <div class="controls">
         <button id="evolve-btn" class="sub-btn orange">✨ 料理ランクUP (<span id="evolve-cost">200</span>円)</button>
         <button id="champ-btn" class="sub-btn red">🏆 大食い大会</button>
@@ -56,7 +64,7 @@
       </div>
     </section>
 
-    <!-- 右側：4大フィジカル育成＆サポートショップ -->
+    <!-- 右側：8種フィジカル育成＆サポートショップ -->
     <section class="shop-section">
       <div class="shop-header">
         <h2>💪 ファイター能力 ＆ サポート</h2>
