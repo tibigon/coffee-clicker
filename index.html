@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coffee Clicker ULTIMATE</title>
+  <title>Coffee Clicker ULTIMATE RPG</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -48,8 +48,12 @@
       </div>
 
       <div class="controls">
-        <button id="menu-btn" class="sub-btn">📖 メニュー図鑑</button>
+        <button id="gacha-btn" class="sub-btn" style="background:#fff0f6; border-color:#ff85c0; color:#c41d7f;">🎰 召喚ガチャ</button>
+        <button id="dungeon-btn" class="sub-btn" style="background:#f0f5ff; border-color:#85a5ff; color:#1d39c4;">🐉 ダンジョン</button>
+        <button id="custom-btn" class="sub-btn" style="background:#f6ffed; border-color:#95de64; color:#389e0d;">🧪 ブレンド＆内装</button>
+        <button id="menu-btn" class="sub-btn">📖 図鑑</button>
         <button id="achieve-btn" class="sub-btn">🏆 実績</button>
+        <button id="collab-btn" class="sub-btn collab-btn">🍣 スプシ打3連携</button>
         <button id="prestige-btn" class="sub-btn prestige-btn">👑 転生</button>
         <button id="save-btn" class="sub-btn">💾 セーブ</button>
         <button id="reset-btn" class="sub-btn danger">🗑️ 初期化</button>
@@ -74,60 +78,17 @@
       <div id="shop-list" class="shop-list"></div>
     </section>
   </div>
+  <!-- オフライン・図鑑・実績・転生モーダル -->
+  <div id="offline-modal" class="modal hidden"><div class="modal-content"><h2>💤 おかえりなさい！</h2><p>放置時間（<strong id="offline-time">0</strong>分）の獲得: <strong id="offline-gain" class="highlight">+0</strong> 杯</p><button id="close-offline" class="btn-primary">受け取る！</button></div></div>
+  <div id="menu-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>📖 コーヒーメニュー図鑑 (+5%/種)</h2><div id="menu-grid" class="achieve-grid"></div><button id="close-menu" class="sub-btn">閉じる</button></div></div>
+  <div id="achieve-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>🏆 実績トロフィー (+2%/個)</h2><div id="achieve-grid" class="achieve-grid"></div><button id="close-achieve" class="sub-btn">閉じる</button></div></div>
+  <div id="prestige-modal" class="modal hidden"><div class="modal-content"><h2>👑 フランチャイズ化（転生）</h2><p>現在名声: <strong id="current-prestige">0</strong>pt (+<span id="current-bonus">0</span>%) / 獲得予定: <strong id="gain-prestige" class="highlight">+0</strong>pt</p><div class="modal-actions"><button id="confirm-prestige" class="btn-primary">転生実行</button><button id="cancel-prestige" class="sub-btn">閉じる</button></div></div></div>
 
-  <!-- オフライン報酬モーダル -->
-  <div id="offline-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>💤 おかえりなさい！</h2>
-      <p>あなたがお店を離れている間（<strong id="offline-time">0</strong>分）、スタッフたちがコーヒーを淹れ続けました！</p>
-      <div class="prestige-info">
-        <p>放置中の獲得コーヒー</p>
-        <p class="highlight">+<span id="offline-gain">0</span> 杯</p>
-      </div>
-      <div class="modal-actions">
-        <button id="close-offline" class="btn-primary">受け取る！</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- メニュー図鑑モーダル -->
-  <div id="menu-modal" class="modal hidden">
-    <div class="modal-content wide-modal">
-      <h2>📖 コーヒーメニュー図鑑（1種解放ごとに生産力 +5%）</h2>
-      <div id="menu-grid" class="achieve-grid"></div>
-      <div class="modal-actions">
-        <button id="close-menu" class="sub-btn">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 実績モーダル -->
-  <div id="achieve-modal" class="modal hidden">
-    <div class="modal-content wide-modal">
-      <h2>🏆 実績トロフィー（1つ達成ごとに生産力 +2%）</h2>
-      <div id="achieve-grid" class="achieve-grid"></div>
-      <div class="modal-actions">
-        <button id="close-achieve" class="sub-btn">閉じる</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 転生モーダル -->
-  <div id="prestige-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>👑 カフェのフランチャイズ化（転生）</h2>
-      <p>コーヒーと設備・研究・バリスタLvをリセットし、永久的な<strong>「名声ポイント（1ptにつき全生産+10%）」</strong>を獲得します。（図鑑と実績は引き継がれます）</p>
-      <div class="prestige-info">
-        <p>現在の名声: <strong id="current-prestige">0</strong> pt (+<span id="current-bonus">0</span>%)</p>
-        <p>今回獲得できる名声: <strong id="gain-prestige" class="highlight">+0</strong> pt</p>
-        <p class="small-note">※累計100万杯以上の生産から名声を獲得できます</p>
-      </div>
-      <div class="modal-actions">
-        <button id="confirm-prestige" class="btn-primary">転生を実行する！</button>
-        <button id="cancel-prestige" class="sub-btn">キャンセル</button>
-      </div>
-    </div>
-  </div>
+  <!-- 1. ガチャ・2. ダンジョン・3. ブレンド＆模様替え・4. コラボモーダル -->
+  <div id="gacha-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>🎰 召喚ガチャ＆限界突破</h2><div class="modal-actions"><button id="pull-1-btn" class="btn-primary">1回 (💰<span id="gacha-cost-1">500</span>)</button><button id="pull-10-btn" class="btn-primary">10連 (💰<span id="gacha-cost-10">4500</span>)</button></div><div id="gacha-result" style="margin:8px 0;font-weight:bold;color:#d97724;"></div><div id="gacha-grid" class="achieve-grid"></div><button id="close-gacha" class="sub-btn">閉じる</button></div></div>
+  <div id="dungeon-modal" class="modal hidden"><div class="modal-content"><h2>🐉 睡魔ダンジョン討伐</h2><p>B<strong id="dg-floor">1</strong>F: <strong id="dg-boss-name">居眠りスライム</strong></p><div style="background:#eee;height:14px;border-radius:8px;margin:8px 0;overflow:hidden;"><div id="dg-hp-bar" style="background:#ff4d4f;width:100%;height:100%;"></div></div><p>HP: <span id="dg-hp">100</span> / <span id="dg-max-hp">100</span> | 攻撃力: <span id="dg-atk">10</span>/秒 (+<span id="dg-bonus">0</span>%)</p><div class="modal-actions"><button id="dg-attack-btn" class="btn-primary">☕ 手動攻撃</button><button id="close-dungeon" class="sub-btn">閉じる</button></div></div></div>
+  <div id="custom-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>🧪 ブレンド開発＆内装</h2><div style="margin-bottom:10px;"><input id="blend-name-input" placeholder="ブレンド名"><select id="blend-bean-select"><option value="モカ">モカ</option><option value="キリマンジャロ">キリマンジャロ</option><option value="マンデリン">マンデリン</option></select><button id="create-blend-btn" class="btn-primary">開発(2000杯)</button><div id="current-blend-display"></div></div><div id="decor-grid" class="achieve-grid"></div><button id="close-custom" class="sub-btn">閉じる</button></div></div>
+  <div id="collab-modal" class="modal hidden"><div class="modal-content"><h2>🍣 スプシ打3 連携</h2><p>状態: <strong id="collab-status">未検出</strong></p><p id="collab-detail" style="font-size:0.8rem;margin:8px 0;"></p><div class="modal-actions"><a href="https://github.io" target="_blank" class="btn-primary" style="text-decoration:none;">スプシ打3へ</a><button id="check-collab-btn" class="sub-btn">再確認</button><button id="close-collab" class="sub-btn">閉じる</button></div></div></div>
 
   <div id="toast" class="toast">通知</div>
   <script src="script.js"></script>
