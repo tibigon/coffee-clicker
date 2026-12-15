@@ -59,7 +59,14 @@ body {
 .stomach-bar.full { background: #d32f2f !important; animation: blink 0.5s infinite alternate; }
 @keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
 
-.money-display { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+.money-display { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+
+/* ゴールデンバーガー */
+.golden-burger {
+  position: fixed; width: 64px; height: 64px; cursor: pointer; z-index: 95;
+  filter: drop-shadow(0 0 14px gold); animation: floatBurger 1.2s infinite ease-in-out alternate;
+}
+@keyframes floatBurger { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-14px) rotate(8deg); } }
 
 .floating-text {
   position: fixed; font-weight: bold; font-size: 1.2rem; color: var(--accent);
@@ -72,8 +79,8 @@ body {
   padding: 5px 8px; border: 1px solid var(--border); background: white;
   border-radius: 8px; cursor: pointer; font-size: 0.73rem; color: var(--primary); font-weight: bold;
 }
+.sub-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .sub-btn.orange { background: linear-gradient(135deg, #ff8f00, #e65100); color: white; border: none; }
-.sub-btn.orange:disabled { opacity: 0.45; cursor: not-allowed; }
 .sub-btn.red { background: #fff1f0; border-color: #ffa39e; color: #cf1322; }
 .sub-btn.pink { background: #fff0f6; border-color: #ffadd2; color: #c41d7f; }
 .sub-btn.gold { background: #fffbe6; border-color: #ffe58f; color: #d48806; }
