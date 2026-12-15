@@ -15,24 +15,22 @@ const INITIAL_RESEARCH = [
   { id: 'r_click2', name: 'バリスタの極意', icon: '✨', cost: 1500, type: 'click', mult: 2, bought: false, desc: 'クリック生産量 2倍' },
   { id: 'r_barista1', name: 'ラテアート研修', icon: '🎨', cost: 5000, type: 'upgrade', target: 'barista', mult: 2, bought: false, desc: 'バリスタ効率 2倍' },
   { id: 'r_espresso1', name: '高圧スチーム', icon: '💨', cost: 20000, type: 'upgrade', target: 'espresso', mult: 2, bought: false, desc: 'エスプレッソ効率 2倍' },
-  { id: 'r_all1', name: '伝説のブレンド', icon: '👑', cost: 100000, type: 'global', mult: 1.5, bought: false, desc: '全生産効率 1.5倍' },
-  { id: 'r_click3', name: '神速ハンドドリップ', icon: '⚡', cost: 500000, type: 'click', mult: 3, bought: false, desc: 'クリック生産量 3倍' },
-  { id: 'r_all2', name: '宇宙規格コーヒー豆', icon: '🌠', cost: 2500000, type: 'global', mult: 2, bought: false, desc: '全生産効率 2倍' }
+  { id: 'r_all1', name: '伝説のブレンド', icon: '👑', cost: 100000, type: 'global', mult: 1.5, bought: false, desc: '全生産効率 1.5倍' }
 ];
 
 const MENU_LIST = [
-  { id: 'm_1', name: 'ブレンドコーヒー', icon: '☕', req: 0, desc: 'すべての始まりとなる基本の一杯' },
-  { id: 'm_2', name: 'アイスコーヒー', icon: '🧊', req: 50, desc: '急冷で香りを閉じ込めた爽快な味' },
-  { id: 'm_3', name: 'カフェラテ', icon: '🥛', req: 300, desc: 'きめ細かいスチームミルクとの調和' },
-  { id: 'm_4', name: 'エスプレッソ', icon: '🥃', req: 1500, desc: '濃厚なクレマが自慢のイタリアの味' },
-  { id: 'm_5', name: 'キャラメルマキアート', icon: '🍯', req: 8000, desc: '甘い香りとほろ苦さの贅沢な一杯' },
-  { id: 'm_6', name: 'ウインナーコーヒー', icon: '🍦', req: 35000, desc: 'たっぷりホイップが溶け合う至福' },
-  { id: 'm_7', name: '水出しダッチコーヒー', icon: '💧', req: 150000, desc: '一滴ずつ数時間かけて抽出した芸術品' },
-  { id: 'm_8', name: 'ブルーマウンテン', icon: '🏔️', req: 600000, desc: '黄金のバランスを誇るコーヒーの王様' },
-  { id: 'm_9', name: 'コピ・ルアク', icon: '👑', req: 2500000, desc: '幻の希少豆が生み出す芳醇なアロマ' },
-  { id: 'm_10', name: '無重力エアロプレス', icon: '🚀', req: 15000000, desc: '軌道上ステーション限定の特製抽出' },
-  { id: 'm_11', name: '星屑のダークロースト', icon: '✨', req: 100000000, desc: '隕石の熱で焙煎した銀河の味わい' },
-  { id: 'm_12', name: '真理のエリクサー', icon: '🌌', req: 1000000000, desc: '一口飲めば宇宙のすべてを理解する一杯' }
+  { id: 'm_1', name: 'ブレンドコーヒー', icon: '☕', req: 0, desc: '基本の一杯' },
+  { id: 'm_2', name: 'アイスコーヒー', icon: '🧊', req: 50, desc: '急冷で香りを閉じ込めた味' },
+  { id: 'm_3', name: 'カフェラテ', icon: '🥛', req: 300, desc: 'きめ細かいミルクとの調和' },
+  { id: 'm_4', name: 'エスプレッソ', icon: '🥃', req: 1500, desc: '濃厚なクレマが自慢' },
+  { id: 'm_5', name: 'キャラメルマキアート', icon: '🍯', req: 8000, desc: '甘い香りとほろ苦さ' },
+  { id: 'm_6', name: 'ウインナーコーヒー', icon: '🍦', req: 35000, desc: 'たっぷりホイップの至福' },
+  { id: 'm_7', name: '水出しダッチ', icon: '💧', req: 150000, desc: '数時間かけて抽出した芸術品' },
+  { id: 'm_8', name: 'ブルーマウンテン', icon: '🏔️', req: 600000, desc: '黄金のバランスの王様' },
+  { id: 'm_9', name: 'コピ・ルアク', icon: '👑', req: 2500000, desc: '幻の希少豆のアロマ' },
+  { id: 'm_10', name: '無重力エアロプレス', icon: '🚀', req: 15000000, desc: '軌道上限定抽出' },
+  { id: 'm_11', name: '星屑のダークロースト', icon: '✨', req: 100000000, desc: '銀河の味わい' },
+  { id: 'm_12', name: '真理のエリクサー', icon: '🌌', req: 1000000000, desc: '宇宙のすべてを理解する一杯' }
 ];
 
 const ACHIEVEMENTS = [
@@ -40,18 +38,36 @@ const ACHIEVEMENTS = [
   { id: 'a_100', name: '街の小さなカフェ', desc: '累計100杯生産', check: s => s.totalEarned >= 100 },
   { id: 'a_10k', name: '行列のできる人気店', desc: '累計1万杯生産', check: s => s.totalEarned >= 10000 },
   { id: 'a_1m', name: 'カフェ王への道', desc: '累計100万杯生産', check: s => s.totalEarned >= 1000000 },
-  { id: 'a_100m', name: '地球規模のコーヒー帝国', desc: '累計1億杯生産', check: s => s.totalEarned >= 100000000 },
-  { id: 'a_click100', name: '腱鞘炎の予感', desc: '手動で100回クリック', check: s => s.totalClicks >= 100 },
-  { id: 'a_barista5', name: '一流の指導者', desc: '看板バリスタをLv.5にする', check: s => s.baristaLv >= 5 },
+  { id: 'a_100m', name: '地球規模の帝国', desc: '累計1億杯生産', check: s => s.totalEarned >= 100000000 },
+  { id: 'a_click100', name: '腱鞘炎の予感', desc: '100回クリック', check: s => s.totalClicks >= 100 },
+  { id: 'a_barista5', name: '一流の指導者', desc: '看板バリスタLv.5', check: s => s.baristaLv >= 5 },
   { id: 'a_prestige1', name: '新たなる伝説', desc: '初めて転生を行う', check: s => s.prestigePoints >= 1 }
 ];
 
+const GACHA_POOL = [
+  { id: 'g_1', name: '見習い猫スタッフ', icon: '🐱', rarity: 'N', bonus: 0.05 },
+  { id: 'g_2', name: 'ブラジル完熟豆', icon: '🫘', rarity: 'N', bonus: 0.05 },
+  { id: 'g_3', name: '純喫茶のマスター', icon: '🧔', rarity: 'R', bonus: 0.15 },
+  { id: 'g_4', name: '黄金のサイフォン', icon: '⏳', rarity: 'R', bonus: 0.15 },
+  { id: 'g_5', name: 'ラテアートの魔女', icon: '🧙‍♀️', rarity: 'SR', bonus: 0.40 },
+  { id: 'g_6', name: '天空のブルマン', icon: '🏔️', rarity: 'SR', bonus: 0.40 },
+  { id: 'g_7', name: '覚醒コーヒー神', icon: '👑', rarity: 'UR', bonus: 1.50 },
+  { id: 'g_8', name: '無限抽出の賢者石', icon: '💎', rarity: 'UR', bonus: 1.50 }
+];
+
+const DECOR_LIST = [
+  { id: 'd_default', name: 'クラシック木目調', icon: '🪵', cost: 0, theme: '', bonus: 0, desc: '基本の内装' },
+  { id: 'd_antique', name: '英国アンティーク', icon: '🛋️', cost: 3000, theme: 'theme-antique', bonus: 0.20, desc: '全生産+20%' },
+  { id: 'd_cat', name: 'もふもふ猫カフェ', icon: '🐈', cost: 15000, theme: 'theme-cat', bonus: 0.50, desc: '全生産+50%' },
+  { id: 'd_neon', name: 'サイバーネオン喫茶', icon: '🌃', cost: 80000, theme: 'theme-neon', bonus: 1.00, desc: '全生産+100%' },
+  { id: 'd_space', name: '銀河展望ラウンジ', icon: '🌌', cost: 500000, theme: 'theme-space', bonus: 2.50, desc: '全生産+250%' }
+];
+
+const BOSS_NAMES = ['居眠りスライム', 'うとうとゴブリン', '二度寝ゴーレム', '徹夜明けの亡霊', '深淵の睡魔ドラゴン', '永眠の魔王'];
 const NEWS_LIST = [
   '📰 地元の常連客が「ここのコーヒーがないと朝が始まらない」と絶賛しています。',
   '📰 コーヒーの香りに誘われて、近所の猫たちが店先に集まっています。',
   '📰 グルメ雑誌の「今行くべきカフェ特集」でトップページに掲載されました！',
-  '📰 科学者たちが「コーヒーには宇宙の真理が詰まっている」と発表しました。',
-  '📰 隣町のカフェがあなたの店のレシピを偵察しに来ているようです…。',
   '📰 国際宇宙ステーションの飛行士から大量のデリバリー注文が入りました！'
 ];
 
@@ -60,7 +76,9 @@ let gameState = {
   baristaLv: 1, prestigePoints: 0, lastSaveTime: Date.now(),
   unlockedMenus: ['m_1'], unlockedAchievements: [],
   upgrades: JSON.parse(JSON.stringify(INITIAL_UPGRADES)),
-  research: JSON.parse(JSON.stringify(INITIAL_RESEARCH))
+  research: JSON.parse(JSON.stringify(INITIAL_RESEARCH)),
+  gachaCounts: {}, gachaPulls: 0, dgFloor: 1, dgHp: 100, dgMaxHp: 100, dgKills: 0,
+  customBlend: null, unlockedDecors: ['d_default'], activeTheme: ''
 };
 
 let buyMultiplier = 1, feverMult = 1, feverTimer = 0, isSushidaLinked = false;
@@ -76,14 +94,11 @@ function formatNum(num) {
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
   const now = audioCtx.currentTime;
   if (type === 'click') {
-    osc.type = 'sine'; osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(840, now + 0.06);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(840, now + 0.06);
     gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
     osc.start(); osc.stop(now + 0.06);
   } else if (type === 'buy') {
@@ -98,56 +113,45 @@ function playSound(type) {
 }
 
 function getTotalMultiplier() {
-  const prestigeMult = 1 + (gameState.prestigePoints * 0.1);
-  const achieveMult = 1 + (gameState.unlockedAchievements.length * 0.02);
-  const menuMult = 1 + ((gameState.unlockedMenus.length - 1) * 0.05);
-  const baristaMult = 1 + ((gameState.baristaLv - 1) * 0.15);
-  const collabMult = isSushidaLinked ? 1.25 : 1;
-  return gameState.globalMult * prestigeMult * achieveMult * menuMult * baristaMult * collabMult * feverMult;
+  let mult = gameState.globalMult * (1 + gameState.prestigePoints * 0.1) * (1 + gameState.unlockedAchievements.length * 0.02)
+           * (1 + (gameState.unlockedMenus.length - 1) * 0.05) * (1 + (gameState.baristaLv - 1) * 0.15)
+           * (isSushidaLinked ? 1.25 : 1) * feverMult;
+  let gachaBonus = 0;
+  GACHA_POOL.forEach(g => { const cnt = gameState.gachaCounts[g.id] || 0; if (cnt > 0) gachaBonus += g.bonus * (1 + (cnt - 1) * 0.25); });
+  mult *= (1 + gachaBonus) * (1 + gameState.dgKills * 0.03);
+  if (gameState.customBlend) mult *= 1.30;
+  let decorBonus = 0;
+  DECOR_LIST.forEach(d => { if (gameState.unlockedDecors.includes(d.id)) decorBonus += d.bonus; });
+  return mult * (1 + decorBonus);
 }
 
 function getClickPower() { return Math.max(1, Math.floor(gameState.baseClickPower * getTotalMultiplier())); }
 function getTotalCPS() { return gameState.upgrades.reduce((s, i) => s + (i.cps * i.mult * i.count), 0) * getTotalMultiplier(); }
 function getTrainCost() { return Math.floor(50 * Math.pow(1.6, gameState.baristaLv - 1)); }
+function getGachaCost() { return Math.floor(500 * Math.pow(1.08, gameState.gachaPulls)); }
+function getDungeonAtk() { return Math.floor(gameState.baristaLv * 5 + Object.values(gameState.gachaCounts).reduce((a, b) => a + b, 0) * 8 + getClickPower() * 0.2); }
 function getBulkCost(item, amount) {
   let total = 0;
   for (let i = 0; i < amount; i++) total += Math.floor(item.baseCost * Math.pow(1.15, item.count + i));
   return total;
 }
-
 function showToast(msg) {
   const t = document.getElementById('toast');
   if (!t) return;
-  t.textContent = msg;
-  t.classList.add('show');
+  t.textContent = msg; t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2500);
 }
 function checkUnlocks() {
   MENU_LIST.forEach(m => {
     if (!gameState.unlockedMenus.includes(m.id) && gameState.totalEarned >= m.req) {
-      gameState.unlockedMenus.push(m.id);
-      playSound('golden');
-      showToast(`📖 新メニュー: ${m.name}！(生産+5%)`);
+      gameState.unlockedMenus.push(m.id); playSound('golden'); showToast(`📖 新メニュー: ${m.name}！(生産+5%)`);
     }
   });
   ACHIEVEMENTS.forEach(a => {
     if (!gameState.unlockedAchievements.includes(a.id) && a.check(gameState)) {
-      gameState.unlockedAchievements.push(a.id);
-      playSound('golden');
-      showToast(`🏆 実績解除: ${a.name}！(生産+2%)`);
+      gameState.unlockedAchievements.push(a.id); playSound('golden'); showToast(`🏆 実績解除: ${a.name}！(生産+2%)`);
     }
   });
-}
-
-function updateRank() {
-  const t = gameState.totalEarned;
-  let rank = '見習いバリスタの屋台', icon = '☕';
-  if (t >= 100000000) { rank = '🌌 宇宙コーヒー神殿'; icon = '🏆'; }
-  else if (t >= 1000000) { rank = '👑 世界最高峰の焙煎帝国'; icon = '🫖'; }
-  else if (t >= 50000) { rank = '🏢 有名カフェチェーン本店'; icon = '🧋'; }
-  else if (t >= 2000) { rank = '✨ 路地裏の本格ロースタリー'; icon = '☕'; }
-  document.getElementById('cafe-rank').textContent = rank;
-  document.getElementById('coffee-btn').textContent = icon;
 }
 
 function updateUI() {
@@ -171,7 +175,14 @@ function updateUI() {
     document.getElementById('prestige-bonus').textContent = (gameState.prestigePoints * 10).toLocaleString();
   } else badge.classList.add('hidden');
 
-  updateRank();
+  const t = gameState.totalEarned;
+  let rank = '見習いバリスタの屋台', icon = '☕';
+  if (t >= 100000000) { rank = '🌌 宇宙コーヒー神殿'; icon = '🏆'; }
+  else if (t >= 1000000) { rank = '👑 世界最高峰の焙煎帝国'; icon = '🫖'; }
+  else if (t >= 50000) { rank = '🏢 有名カフェチェーン本店'; icon = '🧋'; }
+  else if (t >= 2000) { rank = '✨ 路地裏の本格ロースタリー'; icon = '☕'; }
+  document.getElementById('cafe-rank').textContent = rank;
+  document.getElementById('coffee-btn').textContent = icon;
 
   const mult = getTotalMultiplier() / feverMult;
   gameState.upgrades.forEach(item => {
@@ -185,7 +196,6 @@ function updateUI() {
       el.classList.toggle('disabled', gameState.coffees < cost);
     }
   });
-
   gameState.research.forEach(r => {
     const el = document.getElementById(`res-${r.id}`);
     if (el && !r.bought) el.classList.toggle('disabled', gameState.coffees < r.cost);
@@ -193,12 +203,9 @@ function updateUI() {
 }
 
 function renderAll() {
-  const shop = document.getElementById('shop-list');
-  shop.innerHTML = '';
+  const shop = document.getElementById('shop-list'); shop.innerHTML = '';
   gameState.upgrades.forEach(item => {
-    const div = document.createElement('div');
-    div.className = 'shop-item disabled';
-    div.id = `item-${item.id}`;
+    const div = document.createElement('div'); div.className = 'shop-item disabled'; div.id = `item-${item.id}`;
     div.innerHTML = `<div class="item-info"><div class="item-icon">${item.icon}</div><div class="item-details"><h3>${item.name}</h3><p class="item-desc">${item.desc}</p><div class="item-cost">💰 0</div></div></div><div class="item-count">${item.count}</div>`;
     div.onclick = () => {
       const cost = getBulkCost(item, buyMultiplier);
@@ -206,15 +213,11 @@ function renderAll() {
     };
     shop.appendChild(div);
   });
-
-  const resList = document.getElementById('research-list');
-  resList.innerHTML = '';
+  const resList = document.getElementById('research-list'); resList.innerHTML = '';
   const avail = gameState.research.filter(r => !r.bought);
-  if (avail.length === 0) resList.innerHTML = '<p style="color:#7a4e31; font-size:0.85rem; padding:10px;">🎉 すべての研究が完了しました！</p>';
+  if (avail.length === 0) resList.innerHTML = '<p style="color:#7a4e31;font-size:0.85rem;padding:10px;">🎉 全研究完了！</p>';
   avail.forEach(r => {
-    const div = document.createElement('div');
-    div.className = 'research-card disabled';
-    div.id = `res-${r.id}`;
+    const div = document.createElement('div'); div.className = 'research-card disabled'; div.id = `res-${r.id}`;
     div.innerHTML = `<div class="research-top">${r.icon} ${r.name}</div><div class="research-desc">${r.desc}</div><div class="research-cost">💰 ${formatNum(r.cost)} 杯</div>`;
     div.onclick = () => {
       if (gameState.coffees < r.cost) return;
@@ -228,169 +231,115 @@ function renderAll() {
   });
 }
 
+function pullGacha(times) {
+  const unit = getGachaCost(), total = times === 10 ? Math.floor(unit * 9) : unit;
+  if (gameState.coffees < total) return showToast('☕ コーヒーが足りません！');
+  gameState.coffees -= total; gameState.gachaPulls += times;
+  let res = [];
+  for (let i = 0; i < times; i++) {
+    const r = Math.random(), rar = r < 0.04 ? 'UR' : r < 0.18 ? 'SR' : r < 0.50 ? 'R' : 'N';
+    const cands = GACHA_POOL.filter(x => x.rarity === rar), p = cands[Math.floor(Math.random() * cands.length)];
+    gameState.gachaCounts[p.id] = (gameState.gachaCounts[p.id] || 0) + 1;
+    res.push(`[${p.rarity}]${p.icon}${p.name}`);
+  }
+  playSound('golden'); document.getElementById('gacha-result').textContent = '結果: ' + res.join(' / ');
+  renderGacha(); updateUI();
+}
+function renderGacha() {
+  const c1 = getGachaCost();
+  document.getElementById('gacha-cost-1').textContent = formatNum(c1);
+  document.getElementById('gacha-cost-10').textContent = formatNum(Math.floor(c1 * 9));
+  const g = document.getElementById('gacha-grid'); g.innerHTML = '';
+  GACHA_POOL.forEach(x => {
+    const cnt = gameState.gachaCounts[x.id] || 0, b = cnt > 0 ? Math.round(x.bonus * (1 + (cnt - 1) * 0.25) * 100) : 0;
+    g.innerHTML += `<div class="achieve-item ${cnt > 0 ? 'unlocked rarity-' + x.rarity : 'locked'}"><b>[${x.rarity}] ${cnt > 0 ? x.icon + x.name : '？？？'}</b><p style="font-size:0.72rem">${cnt > 0 ? `限界突破:+${cnt - 1}凸 (+${b}%)` : '未召喚'}</p></div>`;
+  });
+}
+
+function damageBoss(dmg) {
+  gameState.dgHp -= dmg;
+  if (gameState.dgHp <= 0) {
+    gameState.dgKills++; gameState.dgFloor++;
+    const rew = Math.floor(1000 * Math.pow(1.4, gameState.dgFloor - 1));
+    gameState.coffees += rew; gameState.totalEarned += rew;
+    gameState.dgMaxHp = Math.floor(100 * Math.pow(1.45, gameState.dgFloor - 1)); gameState.dgHp = gameState.dgMaxHp;
+    playSound('golden'); showToast(`🐉 ボス撃破！+${formatNum(rew)}杯 ＆ 全生産+3%`);
+  }
+  document.getElementById('dg-floor').textContent = gameState.dgFloor;
+  document.getElementById('dg-boss-name').textContent = `${BOSS_NAMES[(gameState.dgFloor - 1) % BOSS_NAMES.length]} Lv.${gameState.dgFloor}`;
+  document.getElementById('dg-hp').textContent = formatNum(Math.max(0, gameState.dgHp));
+  document.getElementById('dg-max-hp').textContent = formatNum(gameState.dgMaxHp);
+  document.getElementById('dg-hp-bar').style.width = `${Math.max(0, (gameState.dgHp / gameState.dgMaxHp) * 100)}%`;
+  document.getElementById('dg-atk').textContent = formatNum(getDungeonAtk());
+  document.getElementById('dg-bonus').textContent = gameState.dgKills * 3;
+}
+
+function renderCustom() {
+  if (gameState.customBlend) document.getElementById('current-blend-display').textContent = `看板:『${gameState.customBlend.name}』(${gameState.customBlend.bean}/全生産+30%)`;
+  const g = document.getElementById('decor-grid'); g.innerHTML = '';
+  DECOR_LIST.forEach(d => {
+    const own = gameState.unlockedDecors.includes(d.id), eq = gameState.activeTheme === d.theme;
+    const div = document.createElement('div'); div.className = `achieve-item ${own ? 'unlocked' : ''}`; div.style.cursor = 'pointer';
+    div.innerHTML = `<b>${d.icon} ${d.name}</b><p style="font-size:0.72rem">${d.desc}</p><b style="font-size:0.75rem;color:#d97724">${eq ? '✨適用中' : own ? '模様替え' : '💰' + formatNum(d.cost)}</b>`;
+    div.onclick = () => {
+      if (own) { document.body.className = d.theme; gameState.activeTheme = d.theme; renderCustom(); }
+      else if (gameState.coffees >= d.cost) { gameState.coffees -= d.cost; gameState.unlockedDecors.push(d.id); document.body.className = d.theme; gameState.activeTheme = d.theme; playSound('buy'); renderCustom(); updateUI(); }
+    };
+    g.appendChild(div);
+  });
+}
+
 document.getElementById('coffee-btn').onclick = (e) => {
-  const gain = getClickPower();
-  gameState.coffees += gain; gameState.totalEarned += gain; gameState.totalClicks++;
-  playSound('click');
-  const el = document.createElement('div');
-  el.className = 'floating-text'; el.textContent = `+${formatNum(gain)}`;
-  el.style.left = `${e.clientX - 20}px`; el.style.top = `${e.clientY - 20}px`;
-  document.body.appendChild(el); setTimeout(() => el.remove(), 800);
+  const gain = getClickPower(); gameState.coffees += gain; gameState.totalEarned += gain; gameState.totalClicks++; playSound('click');
+  const el = document.createElement('div'); el.className = 'floating-text'; el.textContent = `+${formatNum(gain)}`;
+  el.style.left = `${e.clientX - 20}px`; el.style.top = `${e.clientY - 20}px`; document.body.appendChild(el); setTimeout(() => el.remove(), 800);
   checkUnlocks(); updateUI();
 };
+document.getElementById('train-btn').onclick = () => { const c = getTrainCost(); if (gameState.coffees >= c) { gameState.coffees -= c; gameState.baristaLv++; playSound('buy'); checkUnlocks(); updateUI(); } };
+document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => { document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); buyMultiplier = parseInt(b.dataset.mult, 10); updateUI(); });
 
-document.getElementById('train-btn').onclick = () => {
-  const cost = getTrainCost();
-  if (gameState.coffees >= cost) { gameState.coffees -= cost; gameState.baristaLv++; playSound('buy'); checkUnlocks(); updateUI(); }
+document.getElementById('gacha-btn').onclick = () => { renderGacha(); document.getElementById('gacha-modal').classList.remove('hidden'); };
+document.getElementById('close-gacha').onclick = () => document.getElementById('gacha-modal').classList.add('hidden');
+document.getElementById('pull-1-btn').onclick = () => pullGacha(1);
+document.getElementById('pull-10-btn').onclick = () => pullGacha(10);
+
+document.getElementById('dungeon-btn').onclick = () => { damageBoss(0); document.getElementById('dungeon-modal').classList.remove('hidden'); };
+document.getElementById('close-dungeon').onclick = () => document.getElementById('dungeon-modal').classList.add('hidden');
+document.getElementById('dg-attack-btn').onclick = () => { playSound('click'); damageBoss(getClickPower()); updateUI(); };
+
+document.getElementById('custom-btn').onclick = () => { renderCustom(); document.getElementById('custom-modal').classList.remove('hidden'); };
+document.getElementById('close-custom').onclick = () => document.getElementById('custom-modal').classList.add('hidden');
+document.getElementById('create-blend-btn').onclick = () => {
+  const n = document.getElementById('blend-name-input').value.trim(), b = document.getElementById('blend-bean-select').value;
+  if (!n || gameState.coffees < 2000) return showToast('ブレンド名入力＆2,000杯必要です');
+  gameState.coffees -= 2000; gameState.customBlend = { name: n, bean: b }; playSound('golden'); renderCustom(); updateUI();
 };
 
-document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active'));
-  b.classList.add('active'); buyMultiplier = parseInt(b.dataset.mult, 10); updateUI();
-});
-
-document.getElementById('menu-btn').onclick = () => {
-  const g = document.getElementById('menu-grid'); g.innerHTML = '';
-  MENU_LIST.forEach(m => {
-    const ok = gameState.unlockedMenus.includes(m.id);
-    g.innerHTML += `<div class="achieve-item ${ok?'unlocked':'locked'}"><b>${ok?m.icon:'❓'} ${ok?m.name:'未発見'}</b><p style="font-size:0.75rem">${ok?m.desc:'累計'+formatNum(m.req)+'杯で解放'}</p></div>`;
-  });
-  document.getElementById('menu-modal').classList.remove('hidden');
-};
+document.getElementById('menu-btn').onclick = () => { const g = document.getElementById('menu-grid'); g.innerHTML = ''; MENU_LIST.forEach(m => { const ok = gameState.unlockedMenus.includes(m.id); g.innerHTML += `<div class="achieve-item ${ok?'unlocked':'locked'}"><b>${ok?m.icon:'❓'} ${ok?m.name:'未発見'}</b><p style="font-size:0.75rem">${ok?m.desc:'累計'+formatNum(m.req)+'杯'}</p></div>`; }); document.getElementById('menu-modal').classList.remove('hidden'); };
 document.getElementById('close-menu').onclick = () => document.getElementById('menu-modal').classList.add('hidden');
-
-document.getElementById('achieve-btn').onclick = () => {
-  const g = document.getElementById('achieve-grid'); g.innerHTML = '';
-  ACHIEVEMENTS.forEach(a => {
-    const ok = gameState.unlockedAchievements.includes(a.id);
-    g.innerHTML += `<div class="achieve-item ${ok?'unlocked':'locked'}"><b>${ok?'🏆':'🔒'} ${a.name}</b><p style="font-size:0.75rem">${a.desc}</p></div>`;
-  });
-  document.getElementById('achieve-modal').classList.remove('hidden');
-};
+document.getElementById('achieve-btn').onclick = () => { const g = document.getElementById('achieve-grid'); g.innerHTML = ''; ACHIEVEMENTS.forEach(a => { const ok = gameState.unlockedAchievements.includes(a.id); g.innerHTML += `<div class="achieve-item ${ok?'unlocked':'locked'}"><b>${ok?'🏆':'🔒'} ${a.name}</b><p style="font-size:0.75rem">${a.desc}</p></div>`; }); document.getElementById('achieve-modal').classList.remove('hidden'); };
 document.getElementById('close-achieve').onclick = () => document.getElementById('achieve-modal').classList.add('hidden');
 document.getElementById('close-offline').onclick = () => document.getElementById('offline-modal').classList.add('hidden');
 
-document.getElementById('prestige-btn').onclick = () => {
-  const gain = gameState.totalEarned < 1000000 ? 0 : Math.max(0, Math.floor(Math.sqrt(gameState.totalEarned / 1000000)) - gameState.prestigePoints);
-  document.getElementById('current-prestige').textContent = gameState.prestigePoints;
-  document.getElementById('current-bonus').textContent = gameState.prestigePoints * 10;
-  document.getElementById('gain-prestige').textContent = `+${gain}`;
-  document.getElementById('prestige-modal').classList.remove('hidden');
-};
+document.getElementById('prestige-btn').onclick = () => { const gain = gameState.totalEarned < 1000000 ? 0 : Math.max(0, Math.floor(Math.sqrt(gameState.totalEarned / 1000000)) - gameState.prestigePoints); document.getElementById('current-prestige').textContent = gameState.prestigePoints; document.getElementById('current-bonus').textContent = gameState.prestigePoints * 10; document.getElementById('gain-prestige').textContent = `+${gain}`; document.getElementById('prestige-modal').classList.remove('hidden'); };
 document.getElementById('cancel-prestige').onclick = () => document.getElementById('prestige-modal').classList.add('hidden');
-document.getElementById('confirm-prestige').onclick = () => {
-  const gain = gameState.totalEarned < 1000000 ? 0 : Math.max(0, Math.floor(Math.sqrt(gameState.totalEarned / 1000000)) - gameState.prestigePoints);
-  if (gain <= 0) return alert('累計100万杯以上の生産が必要です！');
-  gameState.prestigePoints += gain; gameState.coffees = 0; gameState.baseClickPower = 1; gameState.globalMult = 1; gameState.baristaLv = 1;
-  gameState.upgrades = JSON.parse(JSON.stringify(INITIAL_UPGRADES)); gameState.research = JSON.parse(JSON.stringify(INITIAL_RESEARCH));
-  document.getElementById('prestige-modal').classList.add('hidden'); playSound('golden'); checkUnlocks(); renderAll(); updateUI();
-};
+document.getElementById('confirm-prestige').onclick = () => { const gain = gameState.totalEarned < 1000000 ? 0 : Math.max(0, Math.floor(Math.sqrt(gameState.totalEarned / 1000000)) - gameState.prestigePoints); if (gain <= 0) return alert('累計100万杯必要です'); gameState.prestigePoints += gain; gameState.coffees = 0; gameState.baseClickPower = 1; gameState.globalMult = 1; gameState.baristaLv = 1; gameState.upgrades = JSON.parse(JSON.stringify(INITIAL_UPGRADES)); gameState.research = JSON.parse(JSON.stringify(INITIAL_RESEARCH)); document.getElementById('prestige-modal').classList.add('hidden'); playSound('golden'); checkUnlocks(); renderAll(); updateUI(); };
 
-function spawnGoldenBean() {
-  if (document.querySelector('.golden-bean')) return;
-  const bean = document.createElement('div');
-  bean.className = 'golden-bean'; bean.textContent = '✨🫘';
-  bean.style.left = `${Math.random() * (window.innerWidth - 100) + 30}px`;
-  bean.style.top = `${Math.random() * (window.innerHeight - 100) + 30}px`;
-  bean.onclick = () => {
-    playSound('golden'); bean.remove(); feverMult = 7; feverTimer = 30;
-    document.getElementById('fever-banner').classList.remove('hidden');
-    document.querySelector('.coffee-section').classList.add('fever-active');
-    showToast('🔥 ゴールデンフィーバー！30秒間 生産力7倍！'); updateUI();
-  };
-  document.body.appendChild(bean);
-  setTimeout(() => { if (bean.parentNode) bean.remove(); }, 12000);
-}
-setInterval(() => { if (Math.random() < 0.6) spawnGoldenBean(); }, 45000);
-
-function checkSushidaCollab() {
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k !== 'coffeeClickerUltimate' && (k.toLowerCase().includes('sushi') || (localStorage.getItem(k) || '').includes('寿司'))) isSushidaLinked = true;
-  }
-}
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k !== 'coffeeClickerUltimate' && (k.toLowerCase().includes('sushi') || (localStorage.getItem(k) || '').includes('寿司'))) isSushidaLinked = true; }
 if (document.getElementById('collab-btn')) {
-  document.getElementById('collab-btn').onclick = () => {
-    checkSushidaCollab();
-    document.getElementById('collab-status').textContent = isSushidaLinked ? '✨ 連携完了！(全生産+25%)' : '未検出';
-    document.getElementById('collab-modal').classList.remove('hidden');
-  };
-  document.getElementById('check-collab-btn').onclick = () => {
-    checkSushidaCollab();
-    updateUI();
-    showToast(isSushidaLinked ? '🍣 連携完了！' : '未検出です');
-  };
-  document.getElementById('close-collab').onclick = () => {
-    document.getElementById('collab-modal').classList.add('hidden');
-  };
+  document.getElementById('collab-btn').onclick = () => { document.getElementById('collab-status').textContent = isSushidaLinked ? '✨ 連携完了！(全生産+25%)' : '未検出'; document.getElementById('collab-modal').classList.remove('hidden'); };
+  document.getElementById('check-collab-btn').onclick = () => { updateUI(); showToast(isSushidaLinked ? '🍣 連携完了！' : '未検出'); };
+  document.getElementById('close-collab').onclick = () => document.getElementById('collab-modal').classList.add('hidden');
 }
 
-document.getElementById('save-btn').onclick = () => {
-  gameState.lastSaveTime = Date.now();
-  localStorage.setItem('coffeeClickerUltimate', JSON.stringify(gameState));
-  showToast('💾 セーブしました！');
-};
-
-document.getElementById('reset-btn').onclick = () => {
-  if (confirm('完全に初期化しますか？')) {
-    localStorage.removeItem('coffeeClickerUltimate');
-    location.reload();
-  }
-};
-
-let newsIdx = 0;
-setInterval(() => {
-  newsIdx = (newsIdx + 1) % NEWS_LIST.length;
-  document.getElementById('news-text').textContent = NEWS_LIST[newsIdx];
-}, 12000);
+document.getElementById('save-btn').onclick = () => { gameState.lastSaveTime = Date.now(); localStorage.setItem('coffeeClickerUltimate', JSON.stringify(gameState)); showToast('💾 セーブしました！'); };
+document.getElementById('reset-btn').onclick = () => { if (confirm('初期化しますか？')) { localStorage.removeItem('coffeeClickerUltimate'); location.reload(); } };
 
 const saved = localStorage.getItem('coffeeClickerUltimate');
-if (saved) {
-  Object.assign(gameState, JSON.parse(saved));
-  const elapsedSec = Math.floor((Date.now() - (gameState.lastSaveTime || Date.now())) / 1000);
-  const cps = getTotalCPS();
-  if (elapsedSec >= 60 && cps > 0) {
-    const cappedSec = Math.min(elapsedSec, 43200);
-    const offlineGain = Math.floor(cps * cappedSec * 0.5);
-    if (offlineGain > 0) {
-      gameState.coffees += offlineGain;
-      gameState.totalEarned += offlineGain;
-      document.getElementById('offline-time').textContent = Math.floor(cappedSec / 60);
-      document.getElementById('offline-gain').textContent = formatNum(offlineGain);
-      document.getElementById('offline-modal').classList.remove('hidden');
-    }
-  }
-}
+if (saved) Object.assign(gameState, JSON.parse(saved));
+document.body.className = gameState.activeTheme || '';
+renderAll(); updateUI();
 
-checkSushidaCollab();
-renderAll();
-updateUI();
-
-setInterval(() => {
-  const cps = getTotalCPS();
-  if (cps > 0) {
-    gameState.coffees += cps / 10;
-    gameState.totalEarned += cps / 10;
-    checkUnlocks();
-    updateUI();
-  }
-}, 100);
-
-setInterval(() => {
-  if (feverTimer > 0) {
-    feverTimer--;
-    document.getElementById('fever-time').textContent = feverTimer;
-    if (feverTimer <= 0) {
-      feverMult = 1;
-      document.getElementById('fever-banner').classList.add('hidden');
-      document.querySelector('.coffee-section').classList.remove('fever-active');
-      updateUI();
-    }
-  }
-}, 1000);
-
-setInterval(() => {
-  gameState.lastSaveTime = Date.now();
-  localStorage.setItem('coffeeClickerUltimate', JSON.stringify(gameState));
-}, 15000);
-
+setInterval(() => { const cps = getTotalCPS(); if (cps > 0) { gameState.coffees += cps / 10; gameState.totalEarned += cps / 10; checkUnlocks(); updateUI(); } }, 100);
+setInterval(() => { damageBoss(getDungeonAtk()); }, 1000);
+setInterval(() => { gameState.lastSaveTime = Date.now(); localStorage.setItem('coffeeClickerUltimate', JSON.stringify(gameState)); }, 15000);
