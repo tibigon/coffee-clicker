@@ -5,6 +5,7 @@ let state = {
   items: JSON.parse(JSON.stringify(SHOP_ITEMS))
 };
 let buyMult = 1, fever = 1, feverSec = 0, champTimer = null, isMouthOpen = false;
+let skillState = { rush: 0, rushCd: 0, waterCd: 0, spice: 0, spiceCd: 0 };
 
 function fmt(n) {
   if (n < 10000) return Math.floor(n).toLocaleString();
@@ -24,10 +25,16 @@ function getStat(id) {
   return it ? it.count * it.val : 0;
 }
 
-function getBitePower() { return Math.max(1, Math.floor((1 + getStat('bite')) * getMult())); }
-function getStomachMax() { return 100 + getStat('stomach'); }
-function getDigestRate() { return (10 + getStat('digest')) * getMult(); }
-function getAutoBite() { return getStat('speed') * getMult(); }
+function getBitePower() {
+  const rushMult = skillState.rush > 0 ? 5 : 1;
+  return Math.max(1, Math.floor((1 + getStat('bite') + getStat('bite2')) * getMult() * rushMult));
+}
+function getStomachMax() { return 100 + getStat('stomach') + getStat('stomach2'); }
+function getDigestRate() { return (10 + getStat('digest') + getStat('digest2')) * getMult(); }
+function getAutoBite() {
+  const rushMult = skillState.rush > 0 ? 5 : 1;
+  return (getStat('speed') + getStat('speed2')) * getMult() * rushMult;
+}
 
 function getCost(item, amt) {
   let sum = 0;
@@ -37,6 +44,7 @@ function getCost(item, amt) {
 
 function toast(msg) {
   const el = document.getElementById('toast');
+  if (!el) return;
   el.textContent = msg; el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2200);
 }
@@ -48,23 +56,43 @@ function setDish(lv) {
 
 function eatFood(amount) {
   const maxStomach = getStomachMax();
-  if (state.stomach >= maxStomach) return false; // 胃袋が限界で食べられない
-
+  if (state.stomach >= maxStomach) return false;
   const actualEat = Math.min(amount, state.dishHp, maxStomach - state.stomach);
   state.dishHp -= actualEat;
   state.stomach += actualEat;
 
-  // 1皿完食判定
   if (state.dishHp <= 0) {
     const st = FOOD_STAGES.find(f => f.lv === state.foodLv) || FOOD_STAGES[FOOD_STAGES.length - 1];
-    const reward = Math.floor(st.reward * getMult());
+    const spiceMult = skillState.spice > 0 ? 3 : 1;
+    const reward = Math.floor(st.reward * getMult() * spiceMult);
     state.money += reward; state.totalMoney += reward; state.plates++;
-    state.dishHp = state.dishMaxHp; // 新しいお皿が運ばれてくる
+    state.dishHp = state.dishMaxHp;
   }
   return true;
 }
+
+function renderPlateStack() {
+  const box = document.getElementById('plate-stack');
+  if (!box) return;
+  const count = Math.min(18, state.plates % 20 || (state.plates > 0 ? 18 : 0));
+  let svg = `<svg viewBox="0 0 80 150">`;
+  for (let i = 0; i < count; i++) {
+    svg += `<ellipse cx="40" cy="${140 - i * 7}" rx="34" ry="5" fill="#fff" stroke="#bcaaa4" stroke-width="1.5"/>`;
+  }
+  box.innerHTML = svg + `</svg>`;
+}
+function getRankInfo() {
+  const p = state.plates;
+  if (p >= 5000) return { lv: 3, title: '🌌 宇宙大食い神' };
+  if (p >= 500) return { lv: 2, title: '👑 世界フードファイト王者' };
+  if (p >= 50) return { lv: 1, title: '🔥 全国選抜大食い選手' };
+  return { lv: 0, title: '町内の腹ペコ少年' };
+}
+
 function updateUI() {
   const st = FOOD_STAGES.find(f => f.lv === state.foodLv) || FOOD_STAGES[FOOD_STAGES.length - 1];
+  const rank = getRankInfo();
+  document.getElementById('fighter-rank').textContent = rank.title;
   document.getElementById('food-title').textContent = `Lv.${st.lv} ${st.name}`;
   document.getElementById('plates-count').textContent = fmt(state.plates);
   document.getElementById('dish-hp').textContent = fmt(Math.ceil(state.dishHp));
@@ -78,11 +106,12 @@ function updateUI() {
   const sBar = document.getElementById('stomach-bar');
   sBar.style.width = `${Math.min(100, (state.stomach / maxS) * 100)}%`;
   sBar.classList.toggle('full', isFull);
-  document.getElementById('digest-status').textContent = isFull ? '⚠️ 満腹限界！消化待ち' : `消化速度: ${fmt(getDigestRate())}/秒`;
+  document.getElementById('digest-status').textContent = isFull ? '⚠️ 満腹限界！水飲みか消化待ち' : `消化: ${fmt(getDigestRate())}/秒`;
 
   document.getElementById('money').textContent = fmt(state.money);
-  document.getElementById('fighter-box').innerHTML = getFighterSVG(isMouthOpen, isFull);
+  document.getElementById('fighter-box').innerHTML = getFighterSVG(isMouthOpen, isFull, rank.lv);
   document.getElementById('eat-btn').innerHTML = getFoodSVG(state.foodLv, state.dishHp / state.dishMaxHp);
+  renderPlateStack();
 
   const nextSt = FOOD_STAGES.find(f => f.lv === state.foodLv + 1);
   const evoBtn = document.getElementById('evolve-btn');
@@ -126,7 +155,7 @@ function openModal(title, html) {
 
 document.getElementById('eat-btn').onclick = (e) => {
   const power = getBitePower();
-  if (!eatFood(power)) return toast('⚠️ 胃袋がいっぱいです！消化を待つか胃袋を鍛えよう');
+  if (!eatFood(power)) return toast('⚠️ 胃袋がいっぱいです！氷水ガブ飲みか消化を待とう');
 
   isMouthOpen = true;
   document.getElementById('fighter-box').classList.add('chewing');
@@ -146,11 +175,28 @@ document.getElementById('evolve-btn').onclick = () => {
   }
 };
 
+document.getElementById('sk-rush').onclick = () => {
+  if (skillState.rushCd > 0) return;
+  skillState.rush = 10; skillState.rushCd = 35;
+  toast('🔥 爆食ラッシュ発動！10秒間スピード＆噛む力5倍！');
+};
+
+document.getElementById('sk-water').onclick = () => {
+  if (skillState.waterCd > 0) return;
+  state.stomach = Math.floor(state.stomach * 0.5); skillState.waterCd = 20;
+  toast('💧 氷水ガブ飲み！胃袋の満腹度が半分に回復！'); updateUI();
+};
+
+document.getElementById('sk-spice').onclick = () => {
+  if (skillState.spiceCd > 0) return;
+  skillState.spice = 15; skillState.spiceCd = 45;
+  toast('🌶️ 激辛スパイス発動！15秒間 完食賞金3倍！');
+};
+
 document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); buyMult = parseInt(b.dataset.mult, 10); updateUI();
 });
-
 document.getElementById('champ-btn').onclick = () => {
   const boss = CHAMP_BOSSES[Math.min(state.champLv, CHAMP_BOSSES.length - 1)];
   let hp = boss.hp, sec = 30;
@@ -206,11 +252,12 @@ document.getElementById('prestige-btn').onclick = () => {
 };
 
 document.getElementById('modal-close').onclick = () => { clearInterval(champTimer); document.getElementById('modal').classList.add('hidden'); };
-document.getElementById('save-btn').onclick = () => { localStorage.setItem('foodFighterProSave', JSON.stringify(state)); toast('保存しました'); };
-document.getElementById('reset-btn').onclick = () => { if (confirm('初期化しますか？')) { localStorage.removeItem('foodFighterProSave'); location.reload(); } };
+document.getElementById('save-btn').onclick = () => { localStorage.setItem('foodFighterUltimateSave', JSON.stringify(state)); toast('保存しました'); };
+document.getElementById('reset-btn').onclick = () => { if (confirm('初期化しますか？')) { localStorage.removeItem('foodFighterUltimateSave'); location.reload(); } };
 
-const saved = localStorage.getItem('foodFighterProSave');
+const saved = localStorage.getItem('foodFighterUltimateSave');
 if (saved) Object.assign(state, JSON.parse(saved));
+SHOP_ITEMS.forEach(initIt => { if (!state.items.find(x => x.id === initIt.id)) state.items.push(JSON.parse(JSON.stringify(initIt))); });
 renderShop(); updateUI();
 
 setInterval(() => {
@@ -220,4 +267,22 @@ setInterval(() => {
   if (auto > 0) eatFood(auto);
   updateUI();
 }, 100);
-setInterval(() => localStorage.setItem('foodFighterProSave', JSON.stringify(state)), 15000);
+
+setInterval(() => {
+  if (skillState.rush > 0) skillState.rush--;
+  if (skillState.rushCd > 0) skillState.rushCd--;
+  if (skillState.waterCd > 0) skillState.waterCd--;
+  if (skillState.spice > 0) skillState.spice--;
+  if (skillState.spiceCd > 0) skillState.spiceCd--;
+  const b1 = document.getElementById('sk-rush'), b2 = document.getElementById('sk-water'), b3 = document.getElementById('sk-spice');
+  if (b1) {
+    b1.textContent = skillState.rush > 0 ? `🔥 発動中(${skillState.rush}s)` : skillState.rushCd > 0 ? `🔥 準備(${skillState.rushCd}s)` : '🔥 爆食ラッシュ';
+    b1.disabled = skillState.rushCd > 0;
+    b2.textContent = skillState.waterCd > 0 ? `💧 準備(${skillState.waterCd}s)` : '💧 氷水ガブ飲み';
+    b2.disabled = skillState.waterCd > 0;
+    b3.textContent = skillState.spice > 0 ? `🌶️ 賞金3倍(${skillState.spice}s)` : skillState.spiceCd > 0 ? `🌶️ 準備(${skillState.spiceCd}s)` : '🌶️ 賞金3倍';
+    b3.disabled = skillState.spiceCd > 0;
+  }
+}, 1000);
+
+setInterval(() => localStorage.setItem('foodFighterUltimateSave', JSON.stringify(state)), 15000);
