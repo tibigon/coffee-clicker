@@ -20,63 +20,67 @@ body {
 }
 .table-section {
   flex: 1; display: flex; flex-direction: column; justify-content: space-between;
-  align-items: center; padding: 14px 22px;
+  align-items: center; padding: 12px 20px;
   background: radial-gradient(circle, #fffdf9, #f7e3ce); border-right: 2px solid var(--border);
 }
-.news-ticker {
-  width: 100%; background: var(--primary); color: #ffe8cc; padding: 6px 12px;
-  border-radius: 8px; font-size: 0.78rem; text-align: center; white-space: nowrap; overflow: hidden;
-}
-.stats-header { text-align: center; width: 100%; }
+.top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
 .rank-badge {
-  display: inline-block; background: #ffe0b2; color: var(--primary);
-  font-size: 0.75rem; font-weight: bold; padding: 2px 12px; border-radius: 12px;
+  background: #ffe0b2; color: var(--primary); font-size: 0.75rem; font-weight: bold; padding: 3px 10px; border-radius: 12px;
 }
-.stats-header h1 { font-size: 1.4rem; color: var(--primary); margin: 4px 0; }
-.score-display { font-size: 2.3rem; font-weight: 800; color: var(--accent); }
-.sub-stats { font-size: 0.88rem; color: var(--secondary); font-weight: bold; }
+.plate-counter { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
 
-/* 胃袋ゲージ */
-.stomach-wrap { width: 90%; margin: 8px auto 0; }
-.stomach-label { font-size: 0.75rem; font-weight: bold; color: var(--primary); margin-bottom: 3px; }
-.stomach-bar-bg { width: 100%; height: 12px; background: #e6ccb2; border-radius: 10px; overflow: hidden; }
-.stomach-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #ff9800, #e65100); transition: width 0.1s; }
+/* ファイターキャラクターSVG */
+.fighter-box { width: 115px; height: 105px; margin: -4px 0; transition: transform 0.06s; }
+.fighter-box svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.15)); }
+.fighter-box.chewing { transform: scale(1.08) translateY(2px); }
 
-/* カスタムSVG料理ボタン */
+/* 料理タイトル＆残り量ゲージ */
+.dish-info { text-align: center; width: 90%; }
+.dish-info h1 { font-size: 1.25rem; color: var(--primary); margin-bottom: 3px; }
+.dish-hp-wrap { width: 100%; height: 12px; background: #e0e0e0; border-radius: 8px; overflow: hidden; border: 1px solid #bcaaa4; }
+.dish-hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff5252, #ff9800); transition: width 0.08s; }
+.dish-hp-text { font-size: 0.75rem; font-weight: bold; color: var(--secondary); margin-top: 2px; }
+
+/* 料理プレート */
 .plate-wrapper { display: flex; justify-content: center; align-items: center; }
 .food-plate {
-  width: 185px; height: 185px; background: none; border: none; cursor: pointer;
-  transition: transform 0.06s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  width: 155px; height: 145px; background: none; border: none; cursor: pointer;
+  transition: transform 0.05s;
 }
-.food-plate svg { width: 100%; height: 100%; filter: drop-shadow(0 12px 18px rgba(140, 45, 25, 0.3)); }
-.food-plate:hover { transform: scale(1.06); }
-.food-plate:active { transform: scale(0.9); }
+.food-plate svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 15px rgba(140, 45, 25, 0.25)); }
+.food-plate:active { transform: scale(0.92); }
 
-.evolve-btn {
-  width: 90%; padding: 10px; background: linear-gradient(135deg, #ff6f00, #d84315);
-  color: white; border: none; border-radius: 12px; font-size: 0.9rem; font-weight: bold;
-  cursor: pointer; box-shadow: 0 4px 12px rgba(216, 67, 21, 0.3); transition: 0.15s;
-}
-.evolve-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+/* 胃袋ゲージ＆所持金 */
+.stomach-wrap { width: 90%; }
+.stomach-label { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: bold; color: var(--primary); margin-bottom: 2px; }
+.digest-tag { color: #2e7d32; }
+.stomach-bar-bg { width: 100%; height: 10px; background: #e6ccb2; border-radius: 8px; overflow: hidden; }
+.stomach-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #66bb6a, #ffa726, #ef5350); transition: width 0.1s; }
+.stomach-bar.full { background: #d32f2f !important; animation: blink 0.5s infinite alternate; }
+@keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
+
+.money-display { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
 
 .floating-text {
-  position: fixed; font-weight: bold; font-size: 1.3rem; color: var(--accent);
-  pointer-events: none; z-index: 86; animation: floatUp 0.75s ease-out forwards;
+  position: fixed; font-weight: bold; font-size: 1.2rem; color: var(--accent);
+  pointer-events: none; z-index: 86; animation: floatUp 0.7s ease-out forwards;
 }
-@keyframes floatUp { to { transform: translateY(-60px); opacity: 0; } }
+@keyframes floatUp { to { transform: translateY(-55px); opacity: 0; } }
 
 .controls { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
 .sub-btn {
-  padding: 6px 9px; border: 1px solid var(--border); background: white;
-  border-radius: 8px; cursor: pointer; font-size: 0.75rem; color: var(--primary); font-weight: bold;
+  padding: 5px 8px; border: 1px solid var(--border); background: white;
+  border-radius: 8px; cursor: pointer; font-size: 0.73rem; color: var(--primary); font-weight: bold;
 }
+.sub-btn.orange { background: linear-gradient(135deg, #ff8f00, #e65100); color: white; border: none; }
+.sub-btn.orange:disabled { opacity: 0.45; cursor: not-allowed; }
 .sub-btn.red { background: #fff1f0; border-color: #ffa39e; color: #cf1322; }
 .sub-btn.pink { background: #fff0f6; border-color: #ffadd2; color: #c41d7f; }
 .sub-btn.gold { background: #fffbe6; border-color: #ffe58f; color: #d48806; }
 .sub-btn.danger { color: #cf1322; }
 
 /* 右側ショップ */
-.shop-section { flex: 1.2; padding: 18px 20px; display: flex; flex-direction: column; overflow: hidden; }
+.shop-section { flex: 1.2; padding: 16px 20px; display: flex; flex-direction: column; overflow: hidden; }
 .shop-header {
   display: flex; justify-content: space-between; align-items: center;
   margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--border);
@@ -88,19 +92,19 @@ body {
 .shop-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .shop-item {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px; background: white; border: 2px solid var(--border); border-radius: 12px; cursor: pointer;
+  padding: 9px 13px; background: white; border: 2px solid var(--border); border-radius: 12px; cursor: pointer;
 }
 .shop-item.disabled { opacity: 0.55; cursor: not-allowed; }
 .item-badge {
-  width: 44px; height: 44px; background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+  width: 42px; height: 42px; background: linear-gradient(135deg, #fff3e0, #ffe0b2);
   border: 2px solid #ffb74d; border-radius: 10px; display: flex; justify-content: center;
-  align-items: center; font-weight: 900; font-size: 0.85rem; color: var(--primary);
+  align-items: center; font-weight: 900; font-size: 0.8rem; color: var(--primary);
 }
-.item-info { display: flex; align-items: center; gap: 12px; }
-.item-details h3 { font-size: 0.95rem; color: var(--primary); }
-.item-details p { font-size: 0.78rem; color: var(--secondary); }
-.item-cost { font-weight: bold; color: var(--accent); font-size: 0.85rem; }
-.item-count { font-size: 1.5rem; font-weight: 800; color: #d7ccc8; }
+.item-info { display: flex; align-items: center; gap: 10px; }
+.item-details h3 { font-size: 0.92rem; color: var(--primary); }
+.item-details p { font-size: 0.75rem; color: var(--secondary); }
+.item-cost { font-weight: bold; color: var(--accent); font-size: 0.82rem; }
+.item-count { font-size: 1.4rem; font-weight: 800; color: #d7ccc8; }
 
 .modal {
   position: fixed; inset: 0; background: rgba(0,0,0,0.65);
