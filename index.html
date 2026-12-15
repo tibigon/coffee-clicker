@@ -3,102 +3,52 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coffee Clicker ULTIMATE RPG</title>
+  <title>Food Fighter Clicker - 伝説の大食い王者</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="fever-banner" class="fever-banner hidden">
-    🔥 ゴールデンフィーバー中！生産力 7倍！ (残り <span id="fever-time">30</span>秒)
-  </div>
+  <div id="fever-banner" class="fever-banner hidden">🔥 爆食フィーバー！食べる速度 7倍！ (<span id="fever-time">30</span>秒)</div>
 
   <div class="game-container">
-    <!-- 左側：メインカフェエリア -->
-    <section class="coffee-section">
-      <div class="news-ticker">
-        <span id="news-text">📰 究極のカフェ経営へようこそ！まずはコーヒーを1杯淹れましょう。</span>
-      </div>
+    <!-- 左側：大食いテーブルエリア -->
+    <section class="table-section">
+      <div class="news-ticker"><span id="news-text">🍽️ 大食い伝説の幕開け！目の前の料理をタップして食べ尽くせ！</span></div>
 
       <header class="stats-header">
-        <div class="rank-badge" id="cafe-rank">見習いバリスタの屋台</div>
-        <h1>☕ Coffee Clicker <span class="ult-tag">ULTIMATE</span></h1>
-        <div class="badges-row">
-          <div id="prestige-badge" class="prestige-badge hidden">👑 名声: +<span id="prestige-bonus">0</span>%</div>
-          <div id="achieve-badge" class="achieve-badge">🏆 実績: <span id="achieve-count">0</span>/<span id="achieve-total">0</span></div>
-          <div id="menu-badge" class="menu-badge">📖 図鑑: <span id="menu-count">1</span>/<span id="menu-total">12</span></div>
+        <div class="rank-badge" id="fighter-rank">町内の腹ペコ少年</div>
+        <h1 id="food-title">Lv.1 塩むすび</h1>
+        <div class="score-display"><span id="kcal">0</span> kcal</div>
+        <div class="sub-stats">自動爆食: <span id="cps">0</span> /秒 ｜ 一口: <span id="cpc">1</span></div>
+
+        <!-- 胃袋ゲージ（満タンで消化ボーナス！） -->
+        <div class="stomach-wrap">
+          <div class="stomach-label">胃袋ゲージ（満タンで消化ボーナス！）: <span id="stomach-cur">0</span> / <span id="stomach-max">100</span></div>
+          <div class="stomach-bar-bg"><div id="stomach-bar" class="stomach-bar"></div></div>
         </div>
-        <div class="coffee-count"><span id="coffee-count">0</span> 杯</div>
-        <div class="cps-display">自動生産: <span id="cps">0</span> 杯/秒</div>
-        <div class="cpc-display">クリック力: <span id="cpc">1</span> 杯/回</div>
       </header>
 
-      <div class="cup-wrapper">
-        <div class="steam-container">
-          <span class="steam"></span><span class="steam"></span><span class="steam"></span>
-        </div>
-        <!-- リアルなラテアート入り高級陶磁器カップSVG -->
-        <button id="coffee-btn" class="coffee-cup" aria-label="コーヒーを淹れる">
-          <svg viewBox="0 0 200 200" xmlns="http://w3.org">
-            <defs>
-              <radialGradient id="saucerGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffffff"/>
-                <stop offset="75%" stop-color="#f0e4d4"/>
-                <stop offset="100%" stop-color="#cbb494"/>
-              </radialGradient>
-              <linearGradient id="cupBody" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#fdfbf7"/>
-                <stop offset="50%" stop-color="#f5ece0"/>
-                <stop offset="100%" stop-color="#decbb0"/>
-              </linearGradient>
-              <radialGradient id="coffeeLiquid" cx="45%" cy="45%" r="55%">
-                <stop offset="0%" stop-color="#6b3e21"/>
-                <stop offset="70%" stop-color="#3d200e"/>
-                <stop offset="100%" stop-color="#241106"/>
-              </radialGradient>
-            </defs>
-            <ellipse cx="100" cy="145" rx="85" ry="26" fill="url(#saucerGrad)" stroke="#bfa480" stroke-width="2"/>
-            <ellipse cx="100" cy="142" rx="52" ry="14" fill="none" stroke="#d4bc9b" stroke-width="1.5"/>
-            <path d="M 148 82 C 182 82, 182 128, 144 128" fill="none" stroke="#ebd9c0" stroke-width="12" stroke-linecap="round"/>
-            <path d="M 148 82 C 182 82, 182 128, 144 128" fill="none" stroke="#cbb494" stroke-width="2" stroke-linecap="round"/>
-            <path d="M 45 72 Q 45 148 100 148 Q 155 148 155 72 Z" fill="url(#cupBody)" stroke="#cbb494" stroke-width="2"/>
-            <ellipse cx="100" cy="72" rx="55" ry="18" fill="#fffaf0" stroke="#e0a83b" stroke-width="3"/>
-            <ellipse cx="100" cy="74" rx="49" ry="14" fill="url(#coffeeLiquid)"/>
-            <ellipse cx="100" cy="74" rx="46" ry="12" fill="none" stroke="#b87a3d" stroke-width="1.5" opacity="0.7"/>
-            <path d="M 100 81 C 88 73, 86 66, 94 66 C 98 66, 100 69, 100 69 C 100 69, 102 66, 106 66 C 114 66, 112 73, 100 81 Z" fill="#f7ebd7" opacity="0.92"/>
-          </svg>
-        </button>
+      <!-- カスタムSVGイラスト料理ボタン -->
+      <div class="plate-wrapper">
+        <button id="eat-btn" class="food-plate" aria-label="食べる"></button>
       </div>
 
-      <!-- 看板バリスタ育成バー -->
-      <div class="barista-box">
-        <div class="barista-info">
-          <span>🧑‍🍳 看板バリスタ <strong>Lv.<span id="barista-lv">1</span></strong></span>
-          <span class="barista-bonus">全効率 +<span id="barista-bonus">0</span>%</span>
-        </div>
-        <button id="train-btn" class="train-btn">✨ 特訓する (💰 <span id="train-cost">50</span> 杯)</button>
-      </div>
+      <!-- 食べ物進化ボタン -->
+      <button id="evolve-btn" class="evolve-btn">✨ 料理を次の段階へ進化 (💰 <span id="evolve-cost">200</span> kcal)</button>
 
       <div class="controls">
-        <button id="gacha-btn" class="sub-btn" style="background:#fff0f6; border-color:#ff85c0; color:#c41d7f;">🎰 召喚ガチャ</button>
-        <button id="dungeon-btn" class="sub-btn" style="background:#f0f5ff; border-color:#85a5ff; color:#1d39c4;">🐉 ダンジョン</button>
-        <button id="custom-btn" class="sub-btn" style="background:#f6ffed; border-color:#95de64; color:#389e0d;">🧪 ブレンド＆内装</button>
-        <button id="menu-btn" class="sub-btn">📖 図鑑</button>
-        <button id="achieve-btn" class="sub-btn">🏆 実績</button>
-        <button id="collab-btn" class="sub-btn collab-btn">🍣 スプシ打3連携</button>
-        <button id="prestige-btn" class="sub-btn prestige-btn">👑 転生</button>
-        <button id="save-btn" class="sub-btn">💾 セーブ</button>
+        <button id="champ-btn" class="sub-btn red">🏆 大食い大会</button>
+        <button id="gacha-btn" class="sub-btn pink">🎰 調味料ガチャ</button>
+        <button id="dex-btn" class="sub-btn">📖 完食図鑑</button>
+        <button id="prestige-btn" class="sub-btn gold">👑 転生</button>
+        <button id="save-btn" class="sub-btn">💾 保存</button>
         <button id="reset-btn" class="sub-btn danger">🗑️ 初期化</button>
       </div>
     </section>
 
-    <!-- 右側：ショップ＆研究エリア -->
+    <!-- 右側：フィジカル＆サポート強化ショップ -->
     <section class="shop-section">
-      <div class="research-area">
-        <h2>🔬 研究・スキル強化</h2>
-        <div id="research-list" class="research-list"></div>
-      </div>
-
       <div class="shop-header">
-        <h2>🏪 カフェ設備・スタッフ</h2>
+        <h2>💪 大食いスキル ＆ サポート</h2>
         <div class="buy-mode">
           <button class="mode-btn active" data-mult="1">×1</button>
           <button class="mode-btn" data-mult="10">×10</button>
@@ -109,17 +59,18 @@
     </section>
   </div>
 
-  <!-- 各種モーダル -->
-  <div id="offline-modal" class="modal hidden"><div class="modal-content"><h2>💤 おかえりなさい！</h2><p>放置時間（<strong id="offline-time">0</strong>分）の獲得: <strong id="offline-gain" class="highlight">+0</strong> 杯</p><button id="close-offline" class="btn-primary">受け取る！</button></div></div>
-  <div id="menu-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>📖 コーヒーメニュー図鑑 (+5%/種)</h2><div id="menu-grid" class="achieve-grid"></div><button id="close-menu" class="sub-btn">閉じる</button></div></div>
-  <div id="achieve-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>🏆 実績トロフィー (+2%/個)</h2><div id="achieve-grid" class="achieve-grid"></div><button id="close-achieve" class="sub-btn">閉じる</button></div></div>
-  <div id="prestige-modal" class="modal hidden"><div class="modal-content"><h2>👑 フランチャイズ化（転生）</h2><p>現在名声: <strong id="current-prestige">0</strong>pt (+<span id="current-bonus">0</span>%) / 獲得予定: <strong id="gain-prestige" class="highlight">+0</strong>pt</p><div class="modal-actions"><button id="confirm-prestige" class="btn-primary">転生実行</button><button id="cancel-prestige" class="sub-btn">閉じる</button></div></div></div>
-  <div id="gacha-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>🎰 召喚ガチャ＆限界突破</h2><div class="modal-actions"><button id="pull-1-btn" class="btn-primary">1回 (💰<span id="gacha-cost-1">500</span>)</button><button id="pull-10-btn" class="btn-primary">10連 (💰<span id="gacha-cost-10">4500</span>)</button></div><div id="gacha-result" style="margin:8px 0;font-weight:bold;color:#d97724;"></div><div id="gacha-grid" class="achieve-grid"></div><button id="close-gacha" class="sub-btn">閉じる</button></div></div>
-  <div id="dungeon-modal" class="modal hidden"><div class="modal-content"><h2>🐉 睡魔ダンジョン討伐</h2><p>B<strong id="dg-floor">1</strong>F: <strong id="dg-boss-name">居眠りスライム</strong></p><div style="background:#eee;height:14px;border-radius:8px;margin:8px 0;overflow:hidden;"><div id="dg-hp-bar" style="background:#ff4d4f;width:100%;height:100%;"></div></div><p>HP: <span id="dg-hp">100</span> / <span id="dg-max-hp">100</span> | 攻撃力: <span id="dg-atk">10</span>/秒 (+<span id="dg-bonus">0</span>%)</p><div class="modal-actions"><button id="dg-attack-btn" class="btn-primary">☕ 手動攻撃</button><button id="close-dungeon" class="sub-btn">閉じる</button></div></div></div>
-  <div id="custom-modal" class="modal hidden"><div class="modal-content wide-modal"><h2>🧪 ブレンド開発＆内装</h2><div style="margin-bottom:10px;"><input id="blend-name-input" placeholder="ブレンド名"><select id="blend-bean-select"><option value="モカ">モカ</option><option value="キリマンジャロ">キリマンジャロ</option><option value="マンデリン">マンデリン</option></select><button id="create-blend-btn" class="btn-primary">開発(2000杯)</button><div id="current-blend-display"></div></div><div id="decor-grid" class="achieve-grid"></div><button id="close-custom" class="sub-btn">閉じる</button></div></div>
-  <div id="collab-modal" class="modal hidden"><div class="modal-content"><h2>🍣 スプシ打3 連携</h2><p>状態: <strong id="collab-status">未検出</strong></p><p id="collab-detail" style="font-size:0.8rem;margin:8px 0;"></p><div class="modal-actions"><a href="https://github.io" target="_blank" class="btn-primary" style="text-decoration:none;">スプシ打3へ</a><button id="check-collab-btn" class="sub-btn">再確認</button><button id="close-collab" class="sub-btn">閉じる</button></div></div></div>
+  <!-- 共通モーダル -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="modal-title">タイトル</h2>
+      <div id="modal-body"></div>
+      <button id="modal-close" class="sub-btn" style="margin-top:12px;">閉じる</button>
+    </div>
+  </div>
 
   <div id="toast" class="toast">通知</div>
-  <script src="script.js"></script>
+  <script src="data.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
+
