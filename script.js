@@ -176,13 +176,18 @@ function updateUI() {
   } else badge.classList.add('hidden');
 
   const t = gameState.totalEarned;
-  let rank = '見習いバリスタの屋台', icon = '☕';
-  if (t >= 100000000) { rank = '🌌 宇宙コーヒー神殿'; icon = '🏆'; }
-  else if (t >= 1000000) { rank = '👑 世界最高峰の焙煎帝国'; icon = '🫖'; }
-  else if (t >= 50000) { rank = '🏢 有名カフェチェーン本店'; icon = '🧋'; }
-  else if (t >= 2000) { rank = '✨ 路地裏の本格ロースタリー'; icon = '☕'; }
+  let rank = '見習いバリスタの屋台';
+  if (t >= 100000000) rank = '🌌 宇宙コーヒー神殿';
+  else if (t >= 1000000) rank = '👑 世界最高峰の焙煎帝国';
+  else if (t >= 50000) rank = '🏢 有名カフェチェーン本店';
+  else if (t >= 2000) rank = '✨ 路地裏の本格ロースタリー';
   document.getElementById('cafe-rank').textContent = rank;
-  document.getElementById('coffee-btn').textContent = icon;
+
+  const cupBtn = document.getElementById('coffee-btn');
+  cupBtn.classList.remove('rank-aura-1', 'rank-aura-2', 'rank-aura-3');
+  if (t >= 100000000) cupBtn.classList.add('rank-aura-3');
+  else if (t >= 1000000) cupBtn.classList.add('rank-aura-2');
+  else if (t >= 50000) cupBtn.classList.add('rank-aura-1');
 
   const mult = getTotalMultiplier() / feverMult;
   gameState.upgrades.forEach(item => {
@@ -230,7 +235,6 @@ function renderAll() {
     resList.appendChild(div);
   });
 }
-
 function pullGacha(times) {
   const unit = getGachaCost(), total = times === 10 ? Math.floor(unit * 9) : unit;
   if (gameState.coffees < total) return showToast('☕ コーヒーが足りません！');
@@ -263,7 +267,6 @@ function damageBoss(dmg) {
     const rew = Math.floor(1000 * Math.pow(1.4, gameState.dgFloor - 1));
     gameState.coffees += rew; gameState.totalEarned += rew;
     gameState.dgMaxHp = Math.floor(100 * Math.pow(1.45, gameState.dgFloor - 1)); gameState.dgHp = gameState.dgMaxHp;
-    playSound('golden'); showToast(`🐉 ボス撃破！+${formatNum(rew)}杯 ＆ 全生産+3%`);
   }
   document.getElementById('dg-floor').textContent = gameState.dgFloor;
   document.getElementById('dg-boss-name').textContent = `${BOSS_NAMES[(gameState.dgFloor - 1) % BOSS_NAMES.length]} Lv.${gameState.dgFloor}`;
@@ -340,6 +343,22 @@ if (saved) Object.assign(gameState, JSON.parse(saved));
 document.body.className = gameState.activeTheme || '';
 renderAll(); updateUI();
 
-setInterval(() => { const cps = getTotalCPS(); if (cps > 0) { gameState.coffees += cps / 10; gameState.totalEarned += cps / 10; checkUnlocks(); updateUI(); } }, 100);
-setInterval(() => { damageBoss(getDungeonAtk()); }, 1000);
-setInterval(() => { gameState.lastSaveTime = Date.now(); localStorage.setItem('coffeeClickerUltimate', JSON.stringify(gameState)); }, 15000);
+setInterval(() => {
+  const cps = getTotalCPS();
+  if (cps > 0) {
+    gameState.coffees += cps / 10;
+    gameState.totalEarned += cps / 10;
+    checkUnlocks();
+    updateUI();
+  }
+}, 100);
+
+setInterval(() => {
+  damageBoss(getDungeonAtk());
+}, 1000);
+
+setInterval(() => {
+  gameState.lastSaveTime = Date.now();
+  localStorage.setItem('coffeeClickerUltimate', JSON.stringify(gameState));
+}, 15000);
+
