@@ -1,6 +1,6 @@
-// スプシ打方式：起動時にnpoint.ioと確実に同期し、ミルク・バナーと被らないオンライン＆管理者システム
-(async function initCoreOnline() {
-  const NPOINT_URL = 'https://api.npoint.io/5d3c71d2e30c5d0e9f38';
+// 上部ナビバー配置（ミルク被りゼロ）＆ npoint.io 厳格管理者システム
+(function initTopNavOnlineAdmin() {
+  const NPOINT_URL = 'https://npoint.io';
   const MY_ID = localStorage.getItem('cc_uid') || ('u_' + Math.random().toString(36).slice(2, 7));
   localStorage.setItem('cc_uid', MY_ID);
   let myName = localStorage.getItem('cc_uname') || ('プレイヤー_' + MY_ID.slice(-3).toUpperCase());
@@ -10,18 +10,17 @@
   let isAdmin = false;
   let isSyncing = false;
 
-  // BAN画面ロック
   const banScreen = document.createElement('div');
   banScreen.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(20,0,0,0.97);color:#ff5252;z-index:99999;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;';
   banScreen.innerHTML = '<h1>🚫 ACCESS BANNED</h1><p style="color:#fff;margin:12px 0;">管理者によりアクセス禁止（BAN）処分を受けました。</p>';
   document.body.appendChild(banScreen);
 
-  // ミルクと絶対に被らない位置（ベーカリー看板のすぐ下）にオンラインボタンを配置
   const btn = document.createElement('button');
+  btn.className = 'nav-tab';
   btn.textContent = '🌐 オンライン';
-  btn.style.cssText = 'margin-top:6px;z-index:50;padding:4px 12px;background:#1b2838;color:#4fc3f7;border:1.5px solid #4fc3f7;border-radius:14px;font-weight:bold;cursor:pointer;font-size:0.75rem;';
-  const signEl = document.getElementById('bakery-name');
-  if (signEl && signEl.parentNode) signEl.parentNode.insertBefore(btn, signEl.nextSibling);
+  btn.style.cssText = 'border-color:#4fc3f7;color:#4fc3f7;';
+  const topNav = document.querySelector('.top-nav');
+  if (topNav) topNav.insertBefore(btn, document.getElementById('save-btn'));
   else document.body.appendChild(btn);
 
   const modal = document.createElement('div');
@@ -32,6 +31,7 @@
         <h3 id="net-title" style="color:#ffd54f;font-size:0.95rem;">🌐 オンラインプレイヤー一覧</h3>
         <button id="net-close" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:3px 10px;border-radius:6px;cursor:pointer;">閉じる</button>
       </div>
+      <div style="font-size:0.72rem;color:#bcaaa4;margin-top:6px;">あなたのID: <b style="color:#4fc3f7;user-select:all;">${MY_ID}</b></div>
       <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;">
         <input id="my-name-in" value="${myName}" style="padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
         <button id="my-name-save" style="padding:4px 8px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
@@ -62,11 +62,12 @@
       updateUI(); toast('管理者バフを適用しました');
     };
   });
-
   function renderPanel() {
     const admin = isAdmin === true;
-    btn.textContent = admin ? '🛠️ オンライン / 管理者' : '🌐 オンライン';
-    document.getElementById('net-title').textContent = admin ? '🛠️ 管理者コンソール' : '🌐 オンラインプレイヤー一覧';
+    btn.textContent = admin ? '🛠️ 管理者' : '🌐 オンライン';
+    btn.style.color = admin ? '#ffd54f' : '#4fc3f7';
+    btn.style.borderColor = admin ? '#ffd54f' : '#4fc3f7';
+    document.getElementById('net-title').textContent = admin ? '🛠️ 管理者コンソール（認証済）' : '🌐 オンラインプレイヤー一覧';
     document.getElementById('admin-tools').style.display = admin ? 'flex' : 'none';
     if (!admin) document.getElementById('player-detail').style.display = 'none';
 
@@ -124,13 +125,7 @@
   }
 
   async function saveDB() {
-    try {
-      await fetch(NPOINT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(db)
-      });
-    } catch (e) {}
+    try { await fetch(NPOINT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db) }); } catch (e) {}
   }
 
   async function syncNow() {
@@ -142,11 +137,11 @@
       db = (data && typeof data.players === 'object') ? data : { players: {} };
 
       const me = db.players[MY_ID] || {};
-      isAdmin = me.admin === true;
+      if (me.admin === true) isAdmin = true;
 
       if (me.deleted) {
         state.cookies = 0; state.totalCookies = 0; state.blds.forEach(b => b.count = 0);
-        localStorage.removeItem('cookieDeluxeSave'); updateUI();
+        localStorage.removeItem('cookieDeluxeSave_v2'); updateUI();
         delete db.players[MY_ID];
       } else {
         if (typeof me.forceCookies === 'number') {
@@ -165,7 +160,7 @@
       }
 
       await saveDB();
-      btn.textContent = isAdmin ? '🛠️ オンライン / 管理者' : '🌐 オンライン';
+      btn.textContent = isAdmin ? '🛠️ 管理者' : '🌐 オンライン';
       if (modal.style.display === 'flex') renderPanel();
     } catch (e) {}
     isSyncing = false;
@@ -174,7 +169,6 @@
   btn.onclick = async () => { modal.style.display = 'flex'; await syncNow(); renderPanel(); };
   document.getElementById('net-close').onclick = () => { modal.style.display = 'none'; };
 
-  // 起動直後に1回同期し、その後4秒ごとに自動同期
-  await syncNow();
+  syncNow();
   setInterval(syncNow, 4000);
 })();
