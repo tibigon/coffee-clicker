@@ -1,58 +1,79 @@
+// 1. 立体的な焼きたてチョコチップクッキーSVG（焼き目・ツヤ・影つき）
 function getCookieSVG(isGolden = false) {
-  const c1 = isGolden ? '#fff59d' : '#e6a15c';
-  const c2 = isGolden ? '#fbc02d' : '#c67c3b';
-  const c3 = isGolden ? '#f57f17' : '#8d4a1b';
-  const chip = isGolden ? '#ff8f00' : '#3e1e0c';
+  const c1 = isGolden ? '#fff59d' : '#e5a35c';
+  const c2 = isGolden ? '#fbc02d' : '#bf7430';
+  const c3 = isGolden ? '#f57f17' : '#7a3b10';
+  const chip = isGolden ? '#e65100' : '#361808';
+  const chipHi = isGolden ? '#ffe082' : '#5e2c12';
   return `<svg viewBox="0 0 200 200">
     <defs>
-      <radialGradient id="ck_${isGolden}" cx="38%" cy="32%" r="65%">
-        <stop offset="0%" stop-color="${c1}"/><stop offset="68%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/>
+      <radialGradient id="ckG_${isGolden}" cx="35%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="${c1}"/><stop offset="65%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/>
       </radialGradient>
+      <filter id="ckSh_${isGolden}"><feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#1a0900" flood-opacity="0.6"/></filter>
     </defs>
-    <path d="M100,12 C132,11 158,24 176,48 C191,68 193,96 186,125 C178,155 156,181 124,188 C94,195 62,188 38,167 C15,147 8,115 14,83 C20,51 42,24 73,16 C82,13 91,12 100,12 Z" fill="url(#ck_${isGolden})" stroke="${c3}" stroke-width="3"/>
-    <path d="M45,45 Q95,22 148,48" stroke="#fff8e1" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.35"/>
-    <ellipse cx="68" cy="56" rx="11" ry="8" transform="rotate(-20 68 56)" fill="${chip}"/>
-    <ellipse cx="126" cy="52" rx="10" ry="7" transform="rotate(15 126 52)" fill="${chip}"/>
-    <ellipse cx="98" cy="88" rx="13" ry="9" transform="rotate(10 98 88)" fill="${chip}"/>
-    <ellipse cx="52" cy="108" rx="10" ry="8" transform="rotate(-12 52 108)" fill="${chip}"/>
-    <ellipse cx="146" cy="102" rx="12" ry="9" transform="rotate(25 146 102)" fill="${chip}"/>
-    <ellipse cx="82" cy="142" rx="11" ry="8" transform="rotate(-15 82 142)" fill="${chip}"/>
-    <ellipse cx="132" cy="148" rx="10" ry="7" transform="rotate(18 132 148)" fill="${chip}"/>
-    <circle cx="105" cy="118" r="5" fill="${chip}"/>
+    <path filter="url(#ckSh_${isGolden})" d="M100,10 C134,9 161,23 178,48 C193,69 194,98 187,127 C179,157 156,182 123,189 C92,196 60,188 36,166 C13,145 6,113 13,81 C19,49 42,22 74,14 Z" fill="url(#ckG_${isGolden})" stroke="${c3}" stroke-width="3.5"/>
+    <circle cx="65" cy="54" r="12" fill="${chip}"/><circle cx="62" cy="51" r="4" fill="${chipHi}"/>
+    <circle cx="132" cy="48" r="11" fill="${chip}"/><circle cx="129" cy="45" r="3.5" fill="${chipHi}"/>
+    <circle cx="96" cy="86" r="14" fill="${chip}"/><circle cx="92" cy="82" r="4.5" fill="${chipHi}"/>
+    <circle cx="48" cy="112" r="11" fill="${chip}"/><circle cx="45" cy="109" r="3.5" fill="${chipHi}"/>
+    <circle cx="148" cy="106" r="13" fill="${chip}"/><circle cx="144" cy="102" r="4" fill="${chipHi}"/>
+    <circle cx="80" cy="145" r="12" fill="${chip}"/><circle cx="77" cy="142" r="4" fill="${chipHi}"/>
+    <circle cx="130" cy="150" r="11" fill="${chip}"/><circle cx="127" cy="147" r="3.5" fill="${chipHi}"/>
+    <circle cx="105" cy="120" r="6" fill="${chip}"/><circle cx="78" cy="72" r="5" fill="${chip}"/>
   </svg>`;
 }
 
+// 2. 絵文字ゼロ！施設ごとの完全描き下ろしオリジナルSVGイラスト
+function getArtSVG(id) {
+  const arts = {
+    cursor: `<svg viewBox="0 0 64 64"><polygon points="18,8 18,48 28,39 36,55 43,51 35,35 48,35" fill="#fff" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/></svg>`,
+    grandma: `<svg viewBox="0 0 64 64"><circle cx="32" cy="14" r="10" fill="#cfd8dc" stroke="#37474f" stroke-width="2.5"/><circle cx="32" cy="34" r="16" fill="#ffccbc" stroke="#5d4037" stroke-width="2.5"/><path d="M16 30 Q32 16 48 30" fill="#eceff1" stroke="#37474f" stroke-width="2.5"/><circle cx="26" cy="33" r="4.5" fill="#fff" stroke="#37474f" stroke-width="2"/><circle cx="38" cy="33" r="4.5" fill="#fff" stroke="#37474f" stroke-width="2"/><line x1="30.5" y1="33" x2="33.5" y2="33" stroke="#37474f" stroke-width="2"/><path d="M27 42 Q32 46 37 42" stroke="#5d4037" stroke-width="2" fill="none"/><path d="M14 58 Q32 46 50 58" fill="#7e57c2" stroke="#311b92" stroke-width="2.5"/></svg>`,
+    farm: `<svg viewBox="0 0 64 64"><rect x="12" y="30" width="40" height="24" fill="#b71c1c" stroke="#3e0000" stroke-width="2.5"/><polygon points="8,30 32,12 56,30" fill="#5d4037" stroke="#260e04" stroke-width="2.5"/><rect x="25" y="38" width="14" height="16" fill="#3e2723"/><line x1="25" y1="38" x2="39" y2="54" stroke="#d7ccc8" stroke-width="2"/><line x1="39" y1="38" x2="25" y2="54" stroke="#d7ccc8" stroke-width="2"/><rect x="4" y="52" width="56" height="6" fill="#fbc02d"/></svg>`,
+    mine: `<svg viewBox="0 0 64 64"><path d="M8 54 Q32 10 56 54 Z" fill="#4e342e" stroke="#260e04" stroke-width="2.5"/><path d="M20 54 Q32 28 44 54 Z" fill="#1a0f0a"/><polygon points="26,34 32,26 38,34" fill="#ffd54f"/><rect x="18" y="46" width="28" height="8" rx="2" fill="#78909c" stroke="#263238" stroke-width="2"/></svg>`,
+    factory: `<svg viewBox="0 0 64 64"><rect x="14" y="10" width="8" height="22" fill="#455a64" stroke="#1c313a" stroke-width="2"/><rect x="28" y="14" width="8" height="18" fill="#455a64" stroke="#1c313a" stroke-width="2"/><rect x="10" y="30" width="44" height="24" fill="#8d6e63" stroke="#3e2723" stroke-width="2.5"/><rect x="16" y="36" width="8" height="8" fill="#ffd54f"/><rect x="28" y="36" width="8" height="8" fill="#ffd54f"/><rect x="40" y="36" width="8" height="8" fill="#ffd54f"/></svg>`,
+    bank: `<svg viewBox="0 0 64 64"><polygon points="8,24 32,8 56,24" fill="#cfd8dc" stroke="#37474f" stroke-width="2.5"/><rect x="12" y="24" width="40" height="5" fill="#90a4ae"/><rect x="16" y="29" width="6" height="20" fill="#eceff1"/><rect x="29" y="29" width="6" height="20" fill="#eceff1"/><rect x="42" y="29" width="6" height="20" fill="#eceff1"/><rect x="10" y="49" width="44" height="6" fill="#78909c" stroke="#263238" stroke-width="2"/></svg>`,
+    temple: `<svg viewBox="0 0 64 64"><polygon points="10,22 32,10 54,22" fill="#d84315" stroke="#4e1600" stroke-width="2.5"/><rect x="18" y="22" width="6" height="28" fill="#bf360c"/><rect x="40" y="22" width="6" height="28" fill="#bf360c"/><circle cx="32" cy="34" r="6" fill="#ffd54f"/><rect x="12" y="50" width="40" height="6" fill="#5d4037"/></svg>`,
+    wizard: `<svg viewBox="0 0 64 64"><polygon points="18,56 26,24 38,24 46,56" fill="#5e35b1" stroke="#1a0033" stroke-width="2.5"/><polygon points="16,24 32,6 48,24" fill="#311b92" stroke="#ffd54f" stroke-width="2"/><circle cx="32" cy="36" r="5" fill="#ffd54f"/></svg>`,
+    ship: `<svg viewBox="0 0 64 64"><path d="M32 6 Q46 24 44 46 L20 46 Q18 24 32 6 Z" fill="#eceff1" stroke="#263238" stroke-width="2.5"/><polygon points="20,36 10,48 20,46" fill="#d32f2f"/><polygon points="44,36 54,48 44,46" fill="#d32f2f"/><circle cx="32" cy="26" r="5" fill="#29b6f6"/><polygon points="26,46 32,58 38,46" fill="#ff9800"/></svg>`,
+    alchemy: `<svg viewBox="0 0 64 64"><rect x="27" y="10" width="10" height="12" fill="#b0bec5" stroke="#263238" stroke-width="2"/><path d="M27 22 L14 52 Q14 56 20 56 L44 56 Q50 56 50 52 L37 22 Z" fill="#80deea" stroke="#006064" stroke-width="2.5"/><path d="M18 44 L46 44 L48 53 L16 53 Z" fill="#ffb300"/></svg>`,
+    portal: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#1a0033" stroke="#ab47bc" stroke-width="3"/><circle cx="32" cy="32" r="16" fill="none" stroke="#ea80fc" stroke-width="3" stroke-dasharray="6 4"/><circle cx="32" cy="32" r="7" fill="#fff"/></svg>`,
+    time: `<svg viewBox="0 0 64 64"><rect x="16" y="8" width="32" height="5" fill="#8d6e63"/><rect x="16" y="51" width="32" height="5" fill="#8d6e63"/><polygon points="20,13 44,13 32,32" fill="#ffe082" stroke="#5d4037" stroke-width="2"/><polygon points="32,32 20,51 44,51" fill="#ffb300" stroke="#5d4037" stroke-width="2"/></svg>`
+  };
+  return arts[id] || arts.cursor;
+}
 const BUILDINGS = [
-  { id: 'cursor', name: 'カーソル', icon: '👆', baseCost: 15, baseCps: 0.1, count: 0, lv: 1, desc: '10秒ごとに自動で1回クリック。' },
-  { id: 'grandma', name: 'グランマ', icon: '👵', baseCost: 100, baseCps: 1, count: 0, lv: 1, desc: '愛情込めてクッキーを焼く優しいおばあちゃん。' },
-  { id: 'farm', name: '農場', icon: '🌾', baseCost: 1100, baseCps: 8, count: 0, lv: 1, desc: 'クッキーの種を育てて収穫（農園ミニゲーム解放）。' },
-  { id: 'mine', name: '鉱山', icon: '⛏️', baseCost: 12000, baseCps: 47, count: 0, lv: 1, desc: 'チョコチップと砂糖の鉱脈を採掘します。' },
-  { id: 'factory', name: '工場', icon: '🏭', baseCost: 130000, baseCps: 260, count: 0, lv: 1, desc: '巨大ラインで大量生産します。' },
-  { id: 'bank', name: '銀行', icon: '🏛️', baseCost: 1400000, baseCps: 1400, count: 0, lv: 1, desc: 'クッキーの利子でクッキーを増やします。' },
-  { id: 'temple', name: '神殿', icon: '⛩️', baseCost: 20000000, baseCps: 7800, count: 0, lv: 1, desc: '古代のチョコ神の祝福を受けます。' },
-  { id: 'wizard', name: '魔法使いの塔', icon: '🧙', baseCost: 330000000, baseCps: 44000, count: 0, lv: 1, desc: '魔法の呪文でクッキーを召喚します。' },
-  { id: 'ship', name: '宇宙船', icon: '🚀', baseCost: 5100000000, baseCps: 260000, count: 0, lv: 1, desc: 'クッキー惑星から新鮮なクッキーを輸送。' },
-  { id: 'alchemy', name: '錬金術ラボ', icon: '⚗️', baseCost: 75000000000, baseCps: 1600000, count: 0, lv: 1, desc: '黄金をクッキーへと錬成します。' },
-  { id: 'portal', name: 'ポータル', icon: '🌀', baseCost: 1000000000000, baseCps: 10000000, count: 0, lv: 1, desc: '異次元のクッキーバースへの扉を開きます。' },
-  { id: 'time', name: 'タイムマシン', icon: '⏳', baseCost: 14000000000000, baseCps: 65000000, count: 0, lv: 1, desc: '過去の食べられたクッキーを取り戻します。' }
+  { id: 'cursor', name: 'カーソル', baseCost: 15, baseCps: 0.1, count: 0, lv: 1, desc: '10秒ごとに自動で1回クリック。' },
+  { id: 'grandma', name: 'グランマ', baseCost: 100, baseCps: 1, count: 0, lv: 1, desc: '愛情込めてクッキーを焼く優しいおばあちゃん。' },
+  { id: 'farm', name: '農場', baseCost: 1100, baseCps: 8, count: 0, lv: 1, desc: 'クッキーの種を育てて収穫（農園ミニゲーム解放）。' },
+  { id: 'mine', name: '鉱山', baseCost: 12000, baseCps: 47, count: 0, lv: 1, desc: 'チョコチップと砂糖の鉱脈を採掘します。' },
+  { id: 'factory', name: '工場', baseCost: 130000, baseCps: 260, count: 0, lv: 1, desc: '巨大ラインで大量生産します。' },
+  { id: 'bank', name: '銀行', baseCost: 1400000, baseCps: 1400, count: 0, lv: 1, desc: 'クッキーの利子でクッキーを増やします。' },
+  { id: 'temple', name: '神殿', baseCost: 20000000, baseCps: 7800, count: 0, lv: 1, desc: '古代のチョコ神の祝福を受けます。' },
+  { id: 'wizard', name: '魔法使いの塔', baseCost: 330000000, baseCps: 44000, count: 0, lv: 1, desc: '魔法の呪文でクッキーを召喚します。' },
+  { id: 'ship', name: '宇宙船', baseCost: 5100000000, baseCps: 260000, count: 0, lv: 1, desc: 'クッキー惑星から新鮮なクッキーを輸送。' },
+  { id: 'alchemy', name: '錬金術ラボ', baseCost: 75000000000, baseCps: 1600000, count: 0, lv: 1, desc: '黄金をクッキーへと錬成します。' },
+  { id: 'portal', name: 'ポータル', baseCost: 1000000000000, baseCps: 10000000, count: 0, lv: 1, desc: '異次元のクッキーバースへの扉を開きます。' },
+  { id: 'time', name: 'タイムマシン', baseCost: 14000000000000, baseCps: 65000000, count: 0, lv: 1, desc: '過去の食べられたクッキーを取り戻します。' }
 ];
+
 const UPGRADES = [
-  { id: 'u_c1', name: '強化人差し指', icon: '👆', cost: 100, target: 'cursor', mult: 2, req: 1, desc: 'クリックとカーソル効率2倍' },
-  { id: 'u_c2', name: '手根管防止クリーム', icon: '🧴', cost: 500, target: 'cursor', mult: 2, req: 5, desc: 'クリックとカーソル効率2倍' },
-  { id: 'u_g1', name: '特製の麺棒', icon: '🥖', cost: 1000, target: 'grandma', mult: 2, req: 1, desc: 'グランマ効率2倍' },
-  { id: 'u_g2', name: '潤滑剤入り義歯', icon: '🦷', cost: 5000, target: 'grandma', mult: 2, req: 5, desc: 'グランマ効率2倍' },
-  { id: 'u_f1', name: '格安のクワ', icon: '🌾', cost: 11000, target: 'farm', mult: 2, req: 1, desc: '農場効率2倍' },
-  { id: 'u_f2', name: '遺伝子組換え小麦', icon: '🌱', cost: 55000, target: 'farm', mult: 2, req: 10, desc: '農場効率2倍' },
-  { id: 'u_m1', name: '糖分たっぷりガス', icon: '⛏️', cost: 120000, target: 'mine', mult: 2, req: 1, desc: '鉱山効率2倍' },
-  { id: 'u_fa1', name: '頑丈なベルトコンベア', icon: '🏭', cost: 1300000, target: 'factory', mult: 2, req: 1, desc: '工場効率2倍' },
-  { id: 'u_apoc1', name: 'ビンゴセンター＆研究施設', icon: '🔬', cost: 2500000, target: 'grandma', mult: 2, req: 15, desc: 'グランマ効率2倍＆禁断の研究を解放' },
-  { id: 'u_apoc2', name: 'ワンマインド（集合意識）', icon: '👁️', cost: 16000000, target: 'grandma', mult: 3, req: 20, desc: '⚠️ グランマポカリプス発生！リンクラー出現＆グランマ3倍' },
-  { id: 'u_pledge', name: 'エルダーの誓約（一時鎮静）', icon: '🕊️', cost: 50000000, target: 'global', mult: 1.1, req: 1, desc: 'グランマたちの怒りを鎮め、全生産+10%' },
-  { id: 'u_b1', name: '高利回りチョコ預金', icon: '🏛️', cost: 14000000, target: 'bank', mult: 2, req: 1, desc: '銀行効率2倍' },
-  { id: 'u_t1', name: '黄金のクッキー像', icon: '⛩️', cost: 200000000, target: 'temple', mult: 2, req: 1, desc: '神殿効率2倍' },
-  { id: 'u_w1', name: '尖った魔法の帽子', icon: '🧙', cost: 3300000000, target: 'wizard', mult: 2, req: 1, desc: '魔法使いの塔効率2倍' },
-  { id: 'u_s1', name: 'ワープエンジン', icon: '🚀', cost: 51000000000, target: 'ship', mult: 2, req: 1, desc: '宇宙船効率2倍' },
-  { id: 'u_a1', name: '賢者のクッキー石', icon: '⚗️', cost: 750000000000, target: 'alchemy', mult: 2, req: 1, desc: '錬金術ラボ効率2倍' }
+  { id: 'u_c1', name: '強化人差し指', art: 'cursor', cost: 100, target: 'cursor', mult: 2, req: 1, desc: 'クリックとカーソル効率2倍' },
+  { id: 'u_c2', name: '手根管防止クリーム', art: 'cursor', cost: 500, target: 'cursor', mult: 2, req: 5, desc: 'クリックとカーソル効率2倍' },
+  { id: 'u_g1', name: '特製の麺棒', art: 'grandma', cost: 1000, target: 'grandma', mult: 2, req: 1, desc: 'グランマ効率2倍' },
+  { id: 'u_g2', name: '潤滑剤入り義歯', art: 'grandma', cost: 5000, target: 'grandma', mult: 2, req: 5, desc: 'グランマ効率2倍' },
+  { id: 'u_f1', name: '格安のクワ', art: 'farm', cost: 11000, target: 'farm', mult: 2, req: 1, desc: '農場効率2倍' },
+  { id: 'u_f2', name: '遺伝子組換え小麦', art: 'farm', cost: 55000, target: 'farm', mult: 2, req: 10, desc: '農場効率2倍' },
+  { id: 'u_m1', name: '糖分たっぷりガス', art: 'mine', cost: 120000, target: 'mine', mult: 2, req: 1, desc: '鉱山効率2倍' },
+  { id: 'u_fa1', name: '頑丈なベルトコンベア', art: 'factory', cost: 1300000, target: 'factory', mult: 2, req: 1, desc: '工場効率2倍' },
+  { id: 'u_apoc1', name: 'ビンゴセンター＆研究施設', art: 'grandma', cost: 2500000, target: 'grandma', mult: 2, req: 15, desc: 'グランマ効率2倍＆禁断の研究を解放' },
+  { id: 'u_apoc2', name: 'ワンマインド（集合意識）', art: 'portal', cost: 16000000, target: 'grandma', mult: 3, req: 20, desc: 'グランマポカリプス発生！リンクラー出現＆グランマ3倍' },
+  { id: 'u_pledge', name: 'エルダーの誓約（一時鎮静）', art: 'temple', cost: 50000000, target: 'global', mult: 1.1, req: 1, desc: 'グランマたちの怒りを鎮め、全生産+10%' },
+  { id: 'u_b1', name: '高利回りチョコ預金', art: 'bank', cost: 14000000, target: 'bank', mult: 2, req: 1, desc: '銀行効率2倍' },
+  { id: 'u_t1', name: '黄金のクッキー像', art: 'temple', cost: 200000000, target: 'temple', mult: 2, req: 1, desc: '神殿効率2倍' },
+  { id: 'u_w1', name: '尖った魔法の帽子', art: 'wizard', cost: 3300000000, target: 'wizard', mult: 2, req: 1, desc: '魔法使いの塔効率2倍' },
+  { id: 'u_s1', name: 'ワープエンジン', art: 'ship', cost: 51000000000, target: 'ship', mult: 2, req: 1, desc: '宇宙船効率2倍' },
+  { id: 'u_a1', name: '賢者のクッキー石', art: 'alchemy', cost: 750000000000, target: 'alchemy', mult: 2, req: 1, desc: '錬金術ラボ効率2倍' }
 ];
 
 const HEAVENLY_SKILLS = [
@@ -65,9 +86,9 @@ const HEAVENLY_SKILLS = [
 ];
 
 const SEEDS = [
-  { id: 'wheat', name: 'ベーカー小麦', icon: '🌾', cost: 500, growSec: 15, rewardMult: 60, desc: '15秒で育ち、60秒分のCpSを収穫' },
-  { id: 'thumb', name: 'サムコーン', icon: '🌽', cost: 5000, growSec: 25, rewardMult: 150, desc: '25秒で育ち、150秒分のCpSを収穫' },
-  { id: 'clover', name: 'ゴールデンクローバー', icon: '🍀', cost: 50000, growSec: 40, rewardMult: 400, desc: '40秒で育ち、400秒分のCpS＋フィーバー発動' }
+  { id: 'wheat', name: 'ベーカー小麦', cost: 500, growSec: 15, rewardMult: 60, desc: '15秒で育ち、60秒分のCpSを収穫' },
+  { id: 'thumb', name: 'サムコーン', cost: 5000, growSec: 25, rewardMult: 150, desc: '25秒で育ち、150秒分のCpSを収穫' },
+  { id: 'clover', name: 'ゴールデンクローバー', cost: 50000, growSec: 40, rewardMult: 400, desc: '40秒で育ち、400秒分のCpS＋フィーバー発動' }
 ];
 
 const DRAGON_LEVELS = [
@@ -108,9 +129,9 @@ const NEWS_LIST = [
   '魔法使いの塔から「うっかり巨大クッキーを召喚してしまった」との報告。'
 ];
 const APOC_NEWS = [
-  '👁️ グランマたちが一斉にこちらを見つめている……「もっと焼くのだ……」',
-  '👁️ ニュース速報：世界中のクッキー生地が脈動を始めました！',
-  '👁️ 「私たちはひとつ。グランマは永遠なり。」'
+  'グランマたちが一斉にこちらを見つめている……「もっと焼くのだ……」',
+  'ニュース速報：世界中のクッキー生地が脈動を始めました！',
+  '「私たちはひとつ。グランマは永遠なり。」'
 ];
 
 function getBldCount(s, id) {
