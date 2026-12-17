@@ -3,100 +3,91 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Food Fighter Cookie - 究極の大食いクリッカー</title>
+  <title>Cookie Clicker - クッキークリッカー</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="fever-banner" class="fever-banner hidden">🔥 ゴールデンフィーバー中！全生産＆咀嚼 7倍！ (残り <span id="fever-time">25</span>秒)</div>
+  <div id="buff-bar" class="buff-bar hidden">✨ <span id="buff-name">フィーバー</span>！効果発動中 (残り <span id="buff-sec">0</span>秒)</div>
 
-  <div class="game-layout">
-    <!-- 左：メインの美味しそうな料理＆ファイターエリア -->
-    <section class="left-panel">
-      <div class="ticker-bar"><span id="news-text">🍽️ 伝説の大食い伝説が始まった！目の前の絶品料理をクリックして食べ尽くそう！</span></div>
-
-      <div class="header-stats">
-        <div class="rank-pill" id="rank-name">見習いフードファイター</div>
-        <h1 id="food-title">Lv.1 特製ベーコンチーズバーガー</h1>
-        <div class="money-val"><span id="money">0</span> 円</div>
-        <div class="rate-row">
-          <span>自動爆食: <strong id="cps">0</strong> /秒</span> ｜ 
-          <span>一口: <strong id="cpc">1</strong> g</span> ｜ 
-          <span>完食: <strong id="plates">0</strong> 皿</span>
-        </div>
+  <div class="cc-wrapper">
+    <!-- 左カラム：青いストライプ背景・巨大クッキー・ミルク -->
+    <section class="cc-left">
+      <div class="bakery-sign" id="bakery-name">伝説のクッキーベーカリー</div>
+      <div class="cookie-counter">
+        <div class="cookie-num"><span id="cookies">0</span> クッキー</div>
+        <div class="cookie-cps">毎秒: <span id="cps">0</span> クッキー</div>
       </div>
 
-      <!-- 料理の残り量ゲージ -->
-      <div class="gauge-box">
-        <div class="gauge-label"><span>🍽️ 料理の残り量</span><span><span id="dish-hp">20</span> / <span id="dish-max">20</span> g</span></div>
-        <div class="bar-bg"><div id="dish-bar" class="bar-fill orange"></div></div>
+      <div class="cookie-stage">
+        <div class="sunburst"></div>
+        <div id="cursor-ring" class="cursor-ring"></div>
+        <button id="big-cookie" class="big-cookie" aria-label="クッキーを焼く"></button>
       </div>
 
-      <!-- 立体的な絶品料理イラストボタン -->
-      <div class="food-stage">
-        <div class="steam-wrap"><span></span><span></span><span></span></div>
-        <button id="eat-btn" class="food-btn" aria-label="食べる"></button>
-      </div>
-
-      <!-- 口の中＆胃袋の2段階ゲージ（フードファイター要素） -->
-      <div class="gauges-grid">
-        <div class="gauge-box">
-          <div class="gauge-label"><span>👄 口の中（満タンでゴックン！）</span><span><span id="mouth-cur">0</span>/<span id="mouth-max">25</span></span></div>
-          <div class="bar-bg"><div id="mouth-bar" class="bar-fill red"></div></div>
-        </div>
-        <div class="gauge-box">
-          <div class="gauge-label"><span>🫃 胃袋（消化: <span id="digest-rate">10</span>/秒）</span><span><span id="stomach-cur">0</span>/<span id="stomach-max">120</span></span></div>
-          <div class="bar-bg"><div id="stomach-bar" class="bar-fill green"></div></div>
-        </div>
-      </div>
-
-      <!-- 料理ランクアップ＆アクションボタン -->
-      <button id="evolve-btn" class="evolve-btn">✨ 次の絶品料理へグレードアップ (💰 <span id="evolve-cost">250</span>円)</button>
-
-      <div class="action-row">
-        <button id="drink-btn" class="act-btn blue">🥤 氷水で胃袋リセット</button>
-        <button id="champ-btn" class="act-btn red">🏆 大食い大会</button>
-        <button id="gacha-btn" class="act-btn pink">🎰 調味料ガチャ</button>
-        <button id="prestige-btn" class="act-btn gold">👑 転生</button>
-      </div>
-      <div class="sys-row">
-        <button id="dex-btn" class="mini-btn">📖 料理図鑑</button>
-        <button id="save-btn" class="mini-btn">💾 セーブ</button>
-        <button id="reset-btn" class="mini-btn danger">🗑️ 初期化</button>
+      <div class="milk-tank">
+        <div class="milk-label">ミルク達成度: <span id="milk-pct">0</span>%</div>
+        <div id="milk-wave" class="milk-wave"></div>
       </div>
     </section>
 
-    <!-- 右：クッキークリッカー風アップグレード＆施設ショップ -->
-    <section class="right-panel">
-      <div class="up-section">
-        <h2>🔬 秘伝のレシピ・スキル強化</h2>
-        <div id="upgrade-shelf" class="upgrade-shelf"></div>
+    <!-- 中央カラム：ニュースティッカー・施設ギャラリー・実績・転生 -->
+    <section class="cc-center">
+      <div class="top-nav">
+        <button class="nav-tab active" data-tab="view-main">🏭 施設一覧</button>
+        <button class="nav-tab" data-tab="view-stats">📊 統計・実績 (<span id="ach-count">0</span>/16)</button>
+        <button class="nav-tab" data-tab="view-legacy">👼 転生 (<span id="heavenly-chips">0</span>)</button>
+        <button id="save-btn" class="nav-tab">💾 保存</button>
+        <button id="reset-btn" class="nav-tab danger">🗑️ 初期化</button>
       </div>
 
-      <div class="shop-section">
-        <div class="shop-top">
-          <h2>🏪 ファイター能力 ＆ 自動爆食施設</h2>
-          <div class="mult-btns">
-            <button class="m-btn active" data-m="1">×1</button>
-            <button class="m-btn" data-m="10">×10</button>
-            <button class="m-btn" data-m="100">×100</button>
-          </div>
+      <div class="news-box">
+        <span class="news-tag">NEWS</span>
+        <span id="news-ticker">焼きたてのクッキーの香りが町中に広がっている！</span>
+      </div>
+
+      <!-- タブ1：購入した施設が視覚的に並ぶギャラリー -->
+      <div id="view-main" class="center-body">
+        <div id="building-showcase" class="building-showcase"></div>
+      </div>
+
+      <!-- タブ2：統計と実績メダル -->
+      <div id="view-stats" class="center-body hidden">
+        <div class="stats-panel" id="stats-box"></div>
+        <h3 class="sec-title">🏆 解除した実績（実績ごとにミルク＆CpSボーナス！）</h3>
+        <div id="ach-grid" class="ach-grid"></div>
+      </div>
+
+      <!-- タブ3：昇天（転生） -->
+      <div id="view-legacy" class="center-body hidden">
+        <div class="legacy-box">
+          <h3>👼 天界のベーカリーへ昇天（転生）</h3>
+          <p>現在の名声レベル: <strong id="cur-prestige">0</strong>（全生産力 +<strong id="cur-pbonus">0</strong>%）</p>
+          <p>今すぐ昇天すると獲得できる名声: <strong id="gain-prestige" style="color:#ffd54f;">+0</strong></p>
+          <p class="small-note">※累計100万クッキー以上焼くと名声ポイントを獲得できます。</p>
+          <button id="ascend-btn" class="ascend-btn">✨ 昇天して名声を受け取る</button>
         </div>
-        <div id="shop-list" class="shop-list"></div>
       </div>
     </section>
-  </div>
 
-  <!-- 共通モーダル -->
-  <div id="modal" class="modal hidden">
-    <div class="modal-card">
-      <h2 id="modal-title">タイトル</h2>
-      <div id="modal-body"></div>
-      <button id="modal-close" class="mini-btn" style="margin-top:14px; padding:8px 24px;">閉じる</button>
-    </div>
+    <!-- 右カラム：本家風アップグレード棚＆店舗施設リスト -->
+    <section class="cc-right">
+      <div class="store-title">店舗</div>
+      <div class="upgrade-box">
+        <div class="sub-label">アップグレード</div>
+        <div id="upgrade-grid" class="upgrade-grid"></div>
+      </div>
+      <div class="buy-controls">
+        <span>購入数:</span>
+        <button class="mult-btn active" data-m="1">1</button>
+        <button class="mult-btn" data-m="10">10</button>
+        <button class="mult-btn" data-m="100">100</button>
+      </div>
+      <div id="building-list" class="building-list"></div>
+    </section>
   </div>
 
   <div id="toast" class="toast">通知</div>
-  <script src="foods.js"></script>
-  <script src="game.js"></script>
+  <script src="cookie_art.js"></script>
+  <script src="cookie_game.js"></script>
 </body>
 </html>
