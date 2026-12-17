@@ -1,5 +1,5 @@
-// npoint.io で "admin": true に設定されたIDの端末だけ管理者になる厳格版
-(function initStrictAdmin() {
+// スプシ打方式：起動時にnpoint.ioと確実に同期し、ミルク・バナーと被らないオンライン＆管理者システム
+(async function initCoreOnline() {
   const NPOINT_URL = 'https://api.npoint.io/5d3c71d2e30c5d0e9f38';
   const MY_ID = localStorage.getItem('cc_uid') || ('u_' + Math.random().toString(36).slice(2, 7));
   localStorage.setItem('cc_uid', MY_ID);
@@ -7,18 +7,22 @@
   localStorage.setItem('cc_uname', myName);
 
   let db = { players: {} };
-  let isAdmin = false; // 初期値は必ずfalse（絶対に勝手にtrueにならない）
+  let isAdmin = false;
   let isSyncing = false;
 
+  // BAN画面ロック
   const banScreen = document.createElement('div');
   banScreen.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(20,0,0,0.97);color:#ff5252;z-index:99999;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;';
   banScreen.innerHTML = '<h1>🚫 ACCESS BANNED</h1><p style="color:#fff;margin:12px 0;">管理者によりアクセス禁止（BAN）処分を受けました。</p>';
   document.body.appendChild(banScreen);
 
+  // ミルクと絶対に被らない位置（ベーカリー看板のすぐ下）にオンラインボタンを配置
   const btn = document.createElement('button');
   btn.textContent = '🌐 オンライン';
-  btn.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:9998;padding:6px 12px;background:#1b2838;color:#4fc3f7;border:2px solid #4fc3f7;border-radius:8px;font-weight:bold;cursor:pointer;font-size:0.78rem;';
-  document.body.appendChild(btn);
+  btn.style.cssText = 'margin-top:6px;z-index:50;padding:4px 12px;background:#1b2838;color:#4fc3f7;border:1.5px solid #4fc3f7;border-radius:14px;font-weight:bold;cursor:pointer;font-size:0.75rem;';
+  const signEl = document.getElementById('bakery-name');
+  if (signEl && signEl.parentNode) signEl.parentNode.insertBefore(btn, signEl.nextSibling);
+  else document.body.appendChild(btn);
 
   const modal = document.createElement('div');
   modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:9999;justify-content:center;align-items:center;';
@@ -120,22 +124,25 @@
   }
 
   async function saveDB() {
-    try { await fetch(NPOINT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db) }); } catch (e) {}
+    try {
+      await fetch(NPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(db)
+      });
+    } catch (e) {}
   }
 
-  btn.onclick = () => { modal.style.display = 'flex'; renderPanel(); };
-  document.getElementById('net-close').onclick = () => { modal.style.display = 'none'; };
-
-  setInterval(async () => {
+  async function syncNow() {
     if (isSyncing) return;
     isSyncing = true;
     try {
-      const res = await fetch(NPOINT_URL, { cache: 'no-store' });
+      const res = await fetch(NPOINT_URL + '?t=' + Date.now());
       const data = await res.json();
       db = (data && typeof data.players === 'object') ? data : { players: {} };
 
       const me = db.players[MY_ID] || {};
-      isAdmin = me.admin === true; // npoint.io上で厳密にtrueのときだけ管理者
+      isAdmin = me.admin === true;
 
       if (me.deleted) {
         state.cookies = 0; state.totalCookies = 0; state.blds.forEach(b => b.count = 0);
@@ -162,5 +169,12 @@
       if (modal.style.display === 'flex') renderPanel();
     } catch (e) {}
     isSyncing = false;
-  }, 4000);
+  }
+
+  btn.onclick = async () => { modal.style.display = 'flex'; await syncNow(); renderPanel(); };
+  document.getElementById('net-close').onclick = () => { modal.style.display = 'none'; };
+
+  // 起動直後に1回同期し、その後4秒ごとに自動同期
+  await syncNow();
+  setInterval(syncNow, 4000);
 })();
