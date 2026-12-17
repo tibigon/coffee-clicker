@@ -1,6 +1,9 @@
 let state = {
   cookies: 0, totalCookies: 0, clicks: 0, goldenClicks: 0,
-  prestige: 0, boughtUps: [], unlockedAchs: [],
+  prestige: 0, chips: 0, heavenlyBought: [],
+  boughtUps: [], unlockedAchs: [],
+  sugarLumps: 0, sugarSec: 60, dragonLv: 0,
+  selectedSeed: 'wheat', garden: Array(12).fill(null), wrinklers: [],
   blds: JSON.parse(JSON.stringify(BUILDINGS))
 };
 let multMode = 1, cpsMult = 1, clickMult = 1, buffSec = 0;
@@ -12,106 +15,163 @@ function fmt(n) {
   return t >= u.length ? n.toExponential(2) : (n / Math.pow(10, t * 4)).toFixed(2) + u[t];
 }
 
+function hasH(id) { return state.heavenlyBought.includes(id); }
+
 function getBldMult(id) {
   let m = 1;
+  const b = state.blds.find(x => x.id === id);
+  if (b) m *= (1 + (b.lv - 1) * 0.15);
   UPGRADES.forEach(u => {
-    if (state.boughtUps.includes(u.id) && u.target === id) m *= u.mult;
+    if (state.boughtUps.includes(u.id) && (u.target === id || u.target === 'global')) m *= u.mult;
   });
+  if (hasH('h_twin') && (id === 'grandma' || id === 'farm')) m *= 2;
   return m;
 }
 
-function getMilkBonus() {
-  return 1 + state.unlockedAchs.length * 0.04;
-}
-
-function getPrestigeBonus() {
-  return 1 + state.prestige * 0.1;
+function getDragonMult() {
+  const base = state.dragonLv === 1 ? 0.5 : state.dragonLv === 2 ? 1.5 : state.dragonLv >= 3 ? 3.0 : 0;
+  return 1 + base * (hasH('h_dragon') ? 2 : 1);
 }
 
 function getTotalCpS() {
-  let total = 0;
+  let total = 0, totalBlds = 0;
   state.blds.forEach(b => {
     total += b.count * b.baseCps * getBldMult(b.id);
+    totalBlds += b.count;
   });
-  return total * getMilkBonus() * getPrestigeBonus() * cpsMult;
+  const milkB = 1 + state.unlockedAchs.length * 0.04;
+  const presB = 1 + state.prestige * 0.1 + (hasH('h_legacy') ? 0.25 : 0);
+  const synB = hasH('h_synergy') ? (1 + totalBlds * 0.005) : 1;
+  return total * milkB * presB * synB * getDragonMult() * cpsMult;
 }
 
 function getClickPower() {
   const cMult = getBldMult('cursor');
-  const cpsPart = getTotalCpS() * 0.02;
-  return Math.max(1, (1 * cMult + cpsPart) * getMilkBonus() * getPrestigeBonus() * clickMult);
+  const dClick = state.dragonLv >= 2 ? 2 : 1;
+  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * dClick * clickMult);
 }
 
 function getBldCost(bld, amt) {
   let sum = 0;
-  for (let i = 0; i < amt; i++) {
-    sum += Math.floor(bld.baseCost * Math.pow(1.15, bld.count + i));
-  }
+  for (let i = 0; i < amt; i++) sum += Math.floor(bld.baseCost * Math.pow(1.15, bld.count + i));
   return sum;
 }
+
+function isApocalypse() { return state.boughtUps.includes('u_apoc2') && !state.boughtUps.includes('u_pledge'); }
 
 function toast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = msg; el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2400);
+  setTimeout(() => el.classList.remove('show'), 2300);
 }
 
-function renderCursorRing() {
+function renderAllViews() {
   const ring = document.getElementById('cursor-ring');
-  const count = Math.min(36, getBldCount(state, 'cursor'));
+  const cCount = Math.min(36, getBldCount(state, 'cursor'));
   ring.innerHTML = '';
-  for (let i = 0; i < count; i++) {
-    const deg = (360 / count) * i;
-    const rad = (deg * Math.PI) / 180;
-    const x = 117 + Math.cos(rad) * 106 - 8;
-    const y = 117 + Math.sin(rad) * 106 - 8;
-    const span = document.createElement('span');
-    span.className = 'mini-pointer';
-    span.textContent = '👆';
-    span.style.left = `${x}px`;
-    span.style.top = `${y}px`;
-    span.style.transform = `rotate(${deg - 90}deg)`;
-    ring.appendChild(span);
+  for (let i = 0; i < cCount; i++) {
+    const deg = (360 / cCount) * i, rad = (deg * Math.PI) / 180;
+    const s = document.createElement('span'); s.className = 'mini-pointer'; s.textContent = '👆';
+    s.style.left = `${112 + Math.cos(rad) * 102 - 7}px`; s.style.top = `${112 + Math.sin(rad) * 102 - 7}px`;
+    s.style.transform = `rotate(${deg - 90}deg)`; ring.appendChild(s);
   }
-}
 
-function renderShowcase() {
-  const box = document.getElementById('building-showcase');
-  box.innerHTML = '';
+  const wRing = document.getElementById('wrinkler-ring'); wRing.innerHTML = '';
+  state.wrinklers.forEach((w, idx) => {
+    const rad = ((360 / 8) * idx * Math.PI) / 180;
+    const bug = document.createElement('div'); bug.className = 'wrinkler-bug'; bug.textContent = '🐛';
+    bug.style.left = `${115 + Math.cos(rad) * 86 - 13}px`; bug.style.top = `${115 + Math.sin(rad) * 86 - 13}px`;
+    bug.onclick = (e) => {
+      e.stopPropagation(); w.hp--;
+      if (w.hp <= 0) {
+        const reward = Math.floor(w.stored * 1.2);
+        state.cookies += reward; state.totalCookies += reward;
+        state.wrinklers.splice(idx, 1);
+        toast(`💥 リンクラー撃退！貯めていたクッキー +${fmt(reward)} 獲得！`);
+        renderAllViews();
+      }
+    };
+    wRing.appendChild(bug);
+  });
+
+  const box = document.getElementById('building-showcase'); box.innerHTML = '';
   state.blds.forEach(b => {
-    if (b.id === 'cursor' || b.count === 0) return;
-    const row = document.createElement('div');
-    row.className = 'show-row';
-    const icons = b.icon.repeat(Math.min(28, b.count));
-    row.innerHTML = `<div class="show-head"><span>${b.name} (${b.count})</span><span>毎秒 +${fmt(b.count * b.baseCps * getBldMult(b.id) * getMilkBonus() * getPrestigeBonus() * cpsMult)}</span></div><div class="show-icons">${icons}</div>`;
+    if (b.count === 0) return;
+    const row = document.createElement('div'); row.className = 'show-row';
+    row.innerHTML = `<div class="show-head"><span>${b.name} Lv.${b.lv} (${b.count}個)</span><button class="lv-up-btn" ${state.sugarLumps < b.lv ? 'disabled' : ''}>🍬 砂糖玉${b.lv}個でLvUP</button></div><div class="show-icons">${b.icon.repeat(Math.min(26, b.count))}</div>`;
+    row.querySelector('button').onclick = () => {
+      if (state.sugarLumps >= b.lv) { state.sugarLumps -= b.lv; b.lv++; toast(`🍬 ${b.name} が Lv.${b.lv} に上昇！(効率+15%)`); renderAllViews(); }
+    };
     box.appendChild(row);
   });
-  if (!box.innerHTML) {
-    box.innerHTML = '<div style="text-align:center;color:#bcaaa4;padding:30px;font-size:0.85rem;">右側の店舗で「グランマ」や「クッキー農場」を購入すると、ここに施設が並びます！</div>';
-  }
+
+  const sBar = document.getElementById('seed-bar');
+  sBar.innerHTML = SEEDS.map(s => `<button class="seed-btn ${state.selectedSeed === s.id ? 'active' : ''}" data-id="${s.id}">${s.icon} ${s.name} (${fmt(s.cost)})</button>`).join('');
+  sBar.querySelectorAll('button').forEach(btn => btn.onclick = () => { state.selectedSeed = btn.dataset.id; renderAllViews(); });
+
+  const gGrid = document.getElementById('garden-grid'); gGrid.innerHTML = '';
+  const hasFarm = getBldCount(state, 'farm') > 0;
+  state.garden.forEach((plot, i) => {
+    const cell = document.createElement('div'); cell.className = 'plot-cell';
+    if (!hasFarm) { cell.innerHTML = '🔒<span>農場が必要</span>'; }
+    else if (!plot) {
+      cell.innerHTML = '🟫<span>植える</span>';
+      cell.onclick = () => {
+        const seed = SEEDS.find(x => x.id === state.selectedSeed);
+        if (state.cookies < seed.cost) return toast('クッキーが足りません！');
+        state.cookies -= seed.cost; state.garden[i] = { id: seed.id, sec: seed.growSec }; renderAllViews();
+      };
+    } else {
+      const seed = SEEDS.find(x => x.id === plot.id);
+      const ready = plot.sec <= 0;
+      cell.innerHTML = `${ready ? seed.icon : '🌱'}<span>${ready ? '収穫！' : plot.sec + '秒'}</span>`;
+      if (ready) cell.onclick = () => {
+        const rew = Math.max(seed.cost * 2, getTotalCpS() * seed.rewardMult);
+        state.cookies += rew; state.totalCookies += rew; state.garden[i] = null;
+        if (seed.id === 'clover') { cpsMult = 7; buffSec = 40; document.getElementById('buff-bar').classList.remove('hidden'); }
+        toast(`${seed.icon} ${seed.name}を収穫！ +${fmt(rew)} クッキー！`); renderAllViews();
+      };
+    }
+    gGrid.appendChild(cell);
+  });
+
+  const tree = document.getElementById('heavenly-tree'); tree.innerHTML = '';
+  HEAVENLY_SKILLS.forEach(sk => {
+    const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
+    const node = document.createElement('div');
+    node.className = `h-node ${bought ? 'bought' : unlocked ? '' : 'locked'}`;
+    node.innerHTML = `<b>${bought ? '🌟' : unlocked ? '✨' : '🔒'} ${sk.name}</b><br><span style="color:#ffd54f;">必要: ${sk.cost} チップ</span><p style="margin-top:3px;color:#cfd8dc;">${sk.desc}</p>`;
+    node.onclick = () => {
+      if (bought || !unlocked || state.chips < sk.cost) return;
+      state.chips -= sk.cost; state.heavenlyBought.push(sk.id);
+      toast(`🌟 天界スキル「${sk.name}」を習得！`); renderAllViews();
+    };
+    tree.appendChild(node);
+  });
 }
 function renderStore() {
-  const upGrid = document.getElementById('upgrade-grid');
-  upGrid.innerHTML = '';
+  const upGrid = document.getElementById('upgrade-grid'); upGrid.innerHTML = '';
   UPGRADES.forEach(u => {
     if (state.boughtUps.includes(u.id)) return;
-    if (getBldCount(state, u.target) < u.req) return;
+    if (u.id === 'u_apoc2' && !state.boughtUps.includes('u_apoc1')) return;
+    if (u.id === 'u_pledge' && !isApocalypse()) return;
+    if (u.target !== 'global' && getBldCount(state, u.target) < u.req) return;
     const tile = document.createElement('div');
     tile.className = 'up-tile'; tile.id = `up-${u.id}`;
-    tile.title = `${u.name} (価格: ${fmt(u.cost)})\n${u.desc}`;
+    tile.title = `${u.name} (${fmt(u.cost)})\n${u.desc}`;
     tile.textContent = u.icon;
     tile.onclick = () => {
       if (state.cookies < u.cost) return toast('クッキーが足りません！');
       state.cookies -= u.cost; state.boughtUps.push(u.id);
-      toast(`✨ アップグレード「${u.name}」を購入！`);
-      renderStore(); renderCursorRing(); renderShowcase(); updateUI();
+      if (u.id === 'u_pledge') { state.wrinklers = []; }
+      toast(`✨ 「${u.name}」を購入！`);
+      renderStore(); renderAllViews(); updateUI();
     };
     upGrid.appendChild(tile);
   });
 
-  const bList = document.getElementById('building-list');
-  bList.innerHTML = '';
+  const bList = document.getElementById('building-list'); bList.innerHTML = '';
   state.blds.forEach(b => {
     const row = document.createElement('div');
     row.className = 'bld-row'; row.id = `bld-${b.id}`;
@@ -121,7 +181,7 @@ function renderStore() {
       const cost = getBldCost(b, multMode);
       if (state.cookies < cost) return;
       state.cookies -= cost; b.count += multMode;
-      renderStore(); renderCursorRing(); renderShowcase(); updateUI();
+      renderStore(); renderAllViews(); updateUI();
     };
     bList.appendChild(row);
   });
@@ -131,60 +191,60 @@ function checkAchievements() {
   let added = false;
   ACHIEVEMENTS.forEach(a => {
     if (!state.unlockedAchs.includes(a.id) && a.check(state)) {
-      state.unlockedAchs.push(a.id);
-      toast(`🏆 実績解除: ${a.name}`);
-      added = true;
+      state.unlockedAchs.push(a.id); toast(`🏆 実績解除: ${a.name}`); added = true;
     }
   });
-  if (added) renderStatsAndAchs();
+  if (added) {
+    const pct = Math.round((state.unlockedAchs.length / ACHIEVEMENTS.length) * 100);
+    document.getElementById('ach-count').textContent = state.unlockedAchs.length;
+    document.getElementById('milk-pct').textContent = pct;
+    document.getElementById('milk-wave').style.height = `${15 + pct * 0.75}%`;
+    const mType = pct >= 80 ? 'ストロベリーミルク' : pct >= 50 ? 'チョコミルク' : pct >= 25 ? 'バニラミルク' : 'プレーンミルク';
+    document.getElementById('milk-type').textContent = mType;
+    document.getElementById('milk-wave').style.background = pct >= 80 ? '#f8bbd0' : pct >= 50 ? '#8d6e63' : '#ffffff';
+    document.getElementById('ach-grid').innerHTML = ACHIEVEMENTS.map(a => {
+      const ok = state.unlockedAchs.includes(a.id);
+      return `<div class="ach-card ${ok ? 'unlocked' : 'locked'}"><b>${ok ? '🏆' : '🔒'} ${a.name}</b><br>${a.desc}</div>`;
+    }).join('');
+  }
 }
-
-function renderStatsAndAchs() {
-  const pct = Math.round((state.unlockedAchs.length / ACHIEVEMENTS.length) * 100);
-  document.getElementById('ach-count').textContent = state.unlockedAchs.length;
-  document.getElementById('milk-pct').textContent = pct;
-  document.getElementById('milk-wave').style.height = `${15 + pct * 0.75}%`;
-
-  const grid = document.getElementById('ach-grid');
-  grid.innerHTML = ACHIEVEMENTS.map(a => {
-    const ok = state.unlockedAchs.includes(a.id);
-    return `<div class="ach-card ${ok ? 'unlocked' : 'locked'}"><b>${ok ? '🏆' : '🔒'} ${a.name}</b><br>${a.desc}</div>`;
-  }).join('');
-}
-
 function updateUI() {
   const cps = getTotalCpS();
+  const apoc = isApocalypse();
+  document.getElementById('left-panel').classList.toggle('apocalypse', apoc);
+  document.getElementById('grandma-alert').classList.toggle('hidden', !apoc);
+  document.getElementById('wrinkler-note').textContent = state.wrinklers.length > 0 ? `(🐛 ${state.wrinklers.length}匹が吸収中)` : '';
+
   document.getElementById('cookies').textContent = fmt(state.cookies);
   document.getElementById('cps').textContent = cps < 10 ? cps.toFixed(1) : fmt(cps);
-  document.getElementById('heavenly-chips').textContent = fmt(state.prestige);
-  document.getElementById('cur-prestige').textContent = fmt(state.prestige);
-  document.getElementById('cur-pbonus').textContent = fmt(state.prestige * 10);
+  document.getElementById('sugar-lumps').textContent = state.sugarLumps;
+  document.getElementById('sugar-timer').textContent = state.sugarSec;
+  document.getElementById('dragon-lv').textContent = state.dragonLv;
+
+  const dInfo = DRAGON_LEVELS[state.dragonLv] || DRAGON_LEVELS[DRAGON_LEVELS.length - 1];
+  const nextD = DRAGON_LEVELS[state.dragonLv + 1];
+  document.getElementById('dragon-status').innerHTML = `形態: <b>${dInfo.name}</b><br>現在のオーラ: <b>${dInfo.aura}</b>`;
+  const feedBtn = document.getElementById('feed-dragon-btn');
+  feedBtn.textContent = nextD ? `🍪 ${fmt(nextD.cost)} クッキーを捧げて進化` : '👑 ドラゴン最大進化完了！';
+  feedBtn.disabled = !nextD || state.cookies < nextD.cost;
 
   const gain = state.totalCookies < 1000000 ? 0 : Math.max(0, Math.floor(Math.cbrt(state.totalCookies / 1000000)) - state.prestige);
+  document.getElementById('heavenly-chips').textContent = fmt(state.chips);
+  document.getElementById('avail-chips').textContent = fmt(state.chips);
+  document.getElementById('cur-prestige').textContent = fmt(state.prestige);
+  document.getElementById('cur-pbonus').textContent = fmt(state.prestige * 10 + (hasH('h_legacy') ? 25 : 0));
   document.getElementById('gain-prestige').textContent = `+${fmt(gain)}`;
 
-  document.getElementById('stats-box').innerHTML = `
-    現在所持クッキー: <b>${fmt(state.cookies)}</b><br>
-    累計焼いたクッキー: <b>${fmt(state.totalCookies)}</b><br>
-    1クリックあたりの生産量: <b>${fmt(getClickPower())}</b><br>
-    総クリック回数: <b>${fmt(state.clicks)}</b> 回 ｜ ゴールデンクッキー: <b>${state.goldenClicks}</b> 回
-  `;
+  document.getElementById('stats-box').innerHTML = `所持クッキー: <b>${fmt(state.cookies)}</b> ｜ 累計クッキー: <b>${fmt(state.totalCookies)}</b><br>クリック生産力: <b>${fmt(getClickPower())}</b> ｜ クリック数: <b>${fmt(state.clicks)}</b>回`;
 
   UPGRADES.forEach(u => {
     const el = document.getElementById(`up-${u.id}`);
-    if (el) {
-      el.classList.toggle('affordable', state.cookies >= u.cost);
-      el.classList.toggle('locked', state.cookies < u.cost);
-    }
+    if (el) { el.classList.toggle('affordable', state.cookies >= u.cost); el.classList.toggle('locked', state.cookies < u.cost); }
   });
   state.blds.forEach(b => {
     const el = document.getElementById(`bld-${b.id}`);
     const cost = getBldCost(b, multMode);
-    if (el) {
-      el.querySelector('.bld-cost').textContent = `🍪 ${fmt(cost)}`;
-      el.querySelector('.bld-count').textContent = b.count;
-      el.classList.toggle('locked', state.cookies < cost);
-    }
+    if (el) { el.querySelector('.bld-cost').textContent = `🍪 ${fmt(cost)}`; el.querySelector('.bld-count').textContent = b.count; el.classList.toggle('locked', state.cookies < cost); }
   });
 }
 
@@ -203,6 +263,7 @@ document.querySelectorAll('.nav-tab[data-tab]').forEach(btn => btn.onclick = () 
   btn.classList.add('active');
   document.querySelectorAll('.center-body').forEach(v => v.classList.add('hidden'));
   document.getElementById(btn.dataset.tab).classList.remove('hidden');
+  renderAllViews();
 });
 
 document.querySelectorAll('.mult-btn').forEach(btn => btn.onclick = () => {
@@ -210,54 +271,80 @@ document.querySelectorAll('.mult-btn').forEach(btn => btn.onclick = () => {
   btn.classList.add('active'); multMode = parseInt(btn.dataset.m, 10); updateUI();
 });
 
+document.getElementById('feed-dragon-btn').onclick = () => {
+  const nextD = DRAGON_LEVELS[state.dragonLv + 1];
+  if (nextD && state.cookies >= nextD.cost) {
+    state.cookies -= nextD.cost; state.dragonLv++;
+    toast(`🐉 ドラゴンが「${nextD.name}」に進化！`); checkAchievements(); updateUI();
+  }
+};
+
 document.getElementById('ascend-btn').onclick = () => {
   const gain = state.totalCookies < 1000000 ? 0 : Math.max(0, Math.floor(Math.cbrt(state.totalCookies / 1000000)) - state.prestige);
   if (gain <= 0) return toast('昇天には累計100万クッキー以上が必要です！');
-  if (!confirm(`昇天して名声レベル +${gain}（生産力 +${gain * 10}%）を獲得しますか？`)) return;
-  state.prestige += gain; state.cookies = 0; state.boughtUps = [];
-  state.blds = JSON.parse(JSON.stringify(BUILDINGS));
-  renderStore(); renderCursorRing(); renderShowcase(); updateUI();
-  toast(`👼 天界へ昇天完了！名声レベルが ${state.prestige} になりました！`);
+  if (!confirm(`昇天してヘブンリーチップス +${gain}枚 を獲得しますか？`)) return;
+  state.prestige += gain; state.chips += gain;
+  state.cookies = hasH('h_legacy') ? 1000 : 0;
+  state.boughtUps = []; state.wrinklers = [];
+  state.blds.forEach(b => b.count = 0);
+  renderStore(); renderAllViews(); updateUI();
+  toast(`👼 昇天完了！天界スキルツリーでチップスを使おう！`);
 };
 
-document.getElementById('save-btn').onclick = () => { localStorage.setItem('pureCookieSave', JSON.stringify(state)); toast('💾 セーブしました！'); };
-document.getElementById('reset-btn').onclick = () => { if (confirm('すべてのセーブデータを消去しますか？')) { localStorage.removeItem('pureCookieSave'); location.reload(); } };
+document.getElementById('save-btn').onclick = () => { localStorage.setItem('cookieDeluxeSave', JSON.stringify(state)); toast('💾 セーブしました！'); };
+document.getElementById('reset-btn').onclick = () => { if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave'); location.reload(); } };
 
-const saved = localStorage.getItem('pureCookieSave');
+const saved = localStorage.getItem('cookieDeluxeSave');
 if (saved) Object.assign(state, JSON.parse(saved));
-renderStore(); renderCursorRing(); renderShowcase(); renderStatsAndAchs(); updateUI();
+renderStore(); renderAllViews(); checkAchievements(); updateUI();
 
 setInterval(() => {
-  const gain = getTotalCpS() / 10;
-  if (gain > 0) { state.cookies += gain; state.totalCookies += gain; checkAchievements(); }
-  updateUI();
+  const cps = getTotalCpS();
+  const drain = state.wrinklers.length * 0.05;
+  const net = cps * Math.max(0.5, 1 - drain) / 10;
+  if (net > 0) { state.cookies += net; state.totalCookies += net; }
+  state.wrinklers.forEach(w => w.stored += (cps * 0.05) / 10);
+  checkAchievements(); updateUI();
 }, 100);
 
 setInterval(() => {
+  state.sugarSec -= hasH('h_sugar') ? 2 : 1;
+  if (state.sugarSec <= 0) { state.sugarLumps++; state.sugarSec = 60; toast('🍬 砂糖玉が熟して収穫しました！'); renderAllViews(); }
+
+  let gChanged = false;
+  state.garden.forEach(p => { if (p && p.sec > 0) { p.sec--; if (p.sec === 0) gChanged = true; } });
+  if (gChanged) renderAllViews();
+
+  if (isApocalypse() && state.wrinklers.length < 8 && Math.random() < 0.15) {
+    state.wrinklers.push({ hp: 3, stored: 0 }); renderAllViews();
+  }
+
   if (buffSec > 0) {
     buffSec--; document.getElementById('buff-sec').textContent = buffSec;
     if (buffSec <= 0) { cpsMult = 1; clickMult = 1; document.getElementById('buff-bar').classList.add('hidden'); }
   }
-  if (Math.random() < 0.04 && !document.querySelector('.golden-cookie')) {
-    const gc = document.createElement('div'); gc.className = 'golden-cookie';
-    gc.innerHTML = getCookieSVG(true);
+
+  const gRate = hasH('h_golden') ? 0.08 : 0.04;
+  if (Math.random() < gRate && !document.querySelector('.golden-cookie')) {
+    const gc = document.createElement('div'); gc.className = 'golden-cookie'; gc.innerHTML = getCookieSVG(true);
     gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
     gc.style.top = `${Math.random() * (window.innerHeight - 120) + 30}px`;
     gc.onclick = () => {
       gc.remove(); state.goldenClicks++; checkAchievements();
+      const durMult = hasH('h_golden') ? 1.3 : 1;
       const r = Math.random();
-      if (r < 0.4) {
-        cpsMult = 7; buffSec = 77;
+      if (r < 0.45) {
+        cpsMult = 7; buffSec = Math.floor(77 * durMult);
         document.getElementById('buff-name').textContent = 'フィーバー（CpS 7倍）';
         document.getElementById('buff-bar').classList.remove('hidden');
-        toast('✨ ゴールデンクッキー！77秒間、生産力7倍！');
-      } else if (r < 0.75) {
-        clickMult = 777; buffSec = 13;
-        document.getElementById('buff-name').textContent = 'クリックフレンジー（クリック777倍）';
+        toast(`✨ フィーバー！${buffSec}秒間、生産力7倍！`);
+      } else if (r < 0.8) {
+        clickMult = 777; buffSec = Math.floor(13 * durMult);
+        document.getElementById('buff-name').textContent = 'クリックフレンジー（777倍）';
         document.getElementById('buff-bar').classList.remove('hidden');
-        toast('🔥 クリックフレンジー！13秒間クリック力777倍！');
+        toast(`🔥 クリックフレンジー！${buffSec}秒間クリック777倍！`);
       } else {
-        const bonus = Math.max(100, getTotalCpS() * 900);
+        const bonus = Math.max(150, getTotalCpS() * 900);
         state.cookies += bonus; state.totalCookies += bonus;
         toast(`🍀 ラッキー！+${fmt(bonus)} クッキー獲得！`);
       }
@@ -268,6 +355,7 @@ setInterval(() => {
 }, 1000);
 
 setInterval(() => {
-  document.getElementById('news-ticker').textContent = NEWS_LIST[Math.floor(Math.random() * NEWS_LIST.length)];
-  localStorage.setItem('pureCookieSave', JSON.stringify(state));
-}, 15000);
+  const pool = isApocalypse() ? APOC_NEWS : NEWS_LIST;
+  document.getElementById('news-ticker').textContent = pool[Math.floor(Math.random() * pool.length)];
+  localStorage.setItem('cookieDeluxeSave', JSON.stringify(state));
+}, 14000);
