@@ -3,77 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cookie Clicker - クッキークリッカー</title>
+  <title>Cookie Clicker Deluxe - クッキークリッカー</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="buff-bar" class="buff-bar hidden">✨ <span id="buff-name">フィーバー</span>！効果発動中 (残り <span id="buff-sec">0</span>秒)</div>
 
   <div class="cc-wrapper">
-    <!-- 左カラム：青いストライプ背景・巨大クッキー・ミルク -->
-    <section class="cc-left">
+    <!-- 左カラム：青いストライプ背景・巨大クッキー・リンクラー・ミルク -->
+    <section class="cc-left" id="left-panel">
       <div class="bakery-sign" id="bakery-name">伝説のクッキーベーカリー</div>
       <div class="cookie-counter">
         <div class="cookie-num"><span id="cookies">0</span> クッキー</div>
-        <div class="cookie-cps">毎秒: <span id="cps">0</span> クッキー</div>
+        <div class="cookie-cps">毎秒: <span id="cps">0</span> クッキー <span id="wrinkler-note" class="wrinkler-note"></span></div>
       </div>
 
       <div class="cookie-stage">
         <div class="sunburst"></div>
         <div id="cursor-ring" class="cursor-ring"></div>
+        <div id="wrinkler-ring" class="wrinkler-ring"></div>
         <button id="big-cookie" class="big-cookie" aria-label="クッキーを焼く"></button>
       </div>
 
+      <!-- シュガーランプ＆ドラゴンショートカット -->
+      <div class="sugar-bar">
+        <button id="sugar-btn" class="sugar-btn">🍬 砂糖玉: <span id="sugar-lumps">0</span>個 (<span id="sugar-timer">60</span>秒)</button>
+        <button id="dragon-btn" class="sugar-btn dragon">🐉 ドラゴン Lv.<span id="dragon-lv">0</span></button>
+      </div>
+
       <div class="milk-tank">
-        <div class="milk-label">ミルク達成度: <span id="milk-pct">0</span>%</div>
+        <div class="milk-label">ミルク達成度: <span id="milk-pct">0</span>% (<span id="milk-type">プレーンミルク</span>)</div>
         <div id="milk-wave" class="milk-wave"></div>
       </div>
     </section>
 
-    <!-- 中央カラム：ニュースティッカー・施設ギャラリー・実績・転生 -->
+    <!-- 中央カラム：ニュースティッカー・施設＆農園・統計実績・天界スキルツリー -->
     <section class="cc-center">
       <div class="top-nav">
         <button class="nav-tab active" data-tab="view-main">🏭 施設一覧</button>
-        <button class="nav-tab" data-tab="view-stats">📊 統計・実績 (<span id="ach-count">0</span>/16)</button>
-        <button class="nav-tab" data-tab="view-legacy">👼 転生 (<span id="heavenly-chips">0</span>)</button>
+        <button class="nav-tab" data-tab="view-garden">🌾 農園・ドラゴン</button>
+        <button class="nav-tab" data-tab="view-stats">📊 統計・実績 (<span id="ach-count">0</span>/20)</button>
+        <button class="nav-tab" data-tab="view-legacy">👼 転生ツリー (<span id="heavenly-chips">0</span>)</button>
         <button id="save-btn" class="nav-tab">💾 保存</button>
         <button id="reset-btn" class="nav-tab danger">🗑️ 初期化</button>
       </div>
 
       <div class="news-box">
-        <span class="news-tag">NEWS</span>
+        <span class="news-tag" id="news-tag">NEWS</span>
         <span id="news-ticker">焼きたてのクッキーの香りが町中に広がっている！</span>
       </div>
 
-      <!-- タブ1：購入した施設が視覚的に並ぶギャラリー -->
+      <!-- タブ1：施設一覧（各施設のLvUPもここから可能） -->
       <div id="view-main" class="center-body">
+        <div id="grandma-alert" class="grandma-alert hidden">
+          👁️ <strong>グランマポカリプス進行中！</strong> クッキーの周りにリンクラー（虫）が寄ってきています（クリック3回で撃退すると貯めたクッキーを1.2倍にして吐き出します！）
+        </div>
         <div id="building-showcase" class="building-showcase"></div>
       </div>
 
-      <!-- タブ2：統計と実績メダル -->
+      <!-- タブ2：農園ミニゲーム＆クッキードラゴン育成 -->
+      <div id="view-garden" class="center-body hidden">
+        <div class="sub-card">
+          <h3>🌾 クッキー農園（種を植えてバフ収穫！）</h3>
+          <p class="small-note">農場を1つ以上持つと利用可能。種を植えて育ったらクリックで収穫！</p>
+          <div class="seed-bar" id="seed-bar"></div>
+          <div class="garden-grid" id="garden-grid"></div>
+        </div>
+        <div class="sub-card" style="margin-top:12px;">
+          <h3>🐉 クッキードラゴン育成（クラムブロール）</h3>
+          <p id="dragon-status">現在のオーラ: なし</p>
+          <button id="feed-dragon-btn" class="ascend-btn" style="margin-top:8px;">🍪 クッキーを捧げてドラゴンを育てる</button>
+        </div>
+      </div>
+
+      <!-- タブ3：統計と実績メダル -->
       <div id="view-stats" class="center-body hidden">
         <div class="stats-panel" id="stats-box"></div>
-        <h3 class="sec-title">🏆 解除した実績（実績ごとにミルク＆CpSボーナス！）</h3>
+        <h3 class="sec-title">🏆 解除した実績（解除するほどミルクが変化しCpSが上昇！）</h3>
         <div id="ach-grid" class="ach-grid"></div>
       </div>
 
-      <!-- タブ3：昇天（転生） -->
+      <!-- タブ4：転生＆天界スキルツリー -->
       <div id="view-legacy" class="center-body hidden">
         <div class="legacy-box">
-          <h3>👼 天界のベーカリーへ昇天（転生）</h3>
-          <p>現在の名声レベル: <strong id="cur-prestige">0</strong>（全生産力 +<strong id="cur-pbonus">0</strong>%）</p>
-          <p>今すぐ昇天すると獲得できる名声: <strong id="gain-prestige" style="color:#ffd54f;">+0</strong></p>
-          <p class="small-note">※累計100万クッキー以上焼くと名声ポイントを獲得できます。</p>
-          <button id="ascend-btn" class="ascend-btn">✨ 昇天して名声を受け取る</button>
+          <h3>👼 天界への昇天（転生）＆ スキルツリー</h3>
+          <p>所持ヘブンリーチップス: <strong id="avail-chips" style="color:#ffd54f;">0</strong> 枚 ｜ 累計名声レベル: <strong id="cur-prestige">0</strong> (+<strong id="cur-pbonus">0</strong>%)</p>
+          <p>今すぐ昇天すると獲得できるチップス: <strong id="gain-prestige" style="color:#81c784;">+0</strong> 枚</p>
+          <button id="ascend-btn" class="ascend-btn" style="margin:8px 0;">✨ 昇天してチップスを受け取る</button>
+          <h4 style="color:#ffd54f; margin-top:12px; border-top:1px solid #5c3a1e; padding-top:10px;">🌟 天界スキルツリー（チップスを消費して永続強化！）</h4>
+          <div id="heavenly-tree" class="heavenly-tree"></div>
         </div>
       </div>
     </section>
 
-    <!-- 右カラム：本家風アップグレード棚＆店舗施設リスト -->
+    <!-- 右カラム：店舗（アップグレード棚＆12種施設リスト） -->
     <section class="cc-right">
       <div class="store-title">店舗</div>
       <div class="upgrade-box">
-        <div class="sub-label">アップグレード</div>
+        <div class="sub-label">アップグレード（研究・ババアの誓約など）</div>
         <div id="upgrade-grid" class="upgrade-grid"></div>
       </div>
       <div class="buy-controls">
