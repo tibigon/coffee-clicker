@@ -1,7 +1,7 @@
 // GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証 管理者システム
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
-  const NPOINT_URL = 'https://npoint.io';
+  const NPOINT_URL = ' https://api.npoint.io/314fb48f4f6d6d515d08';
 
   async function sha256(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str.trim().toLowerCase()));
