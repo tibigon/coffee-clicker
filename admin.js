@@ -1,4 +1,4 @@
-// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証 管理者システム
+// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（平文メアド完全削除版）
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
   const NPOINT_URL = ' https://api.npoint.io/314fb48f4f6d6d515d08';
@@ -68,7 +68,7 @@
     const mail = prompt('管理者メールアドレスを入力してください:');
     if (!mail) return;
     const h = await sha256(mail);
-    if (h === TARGET_HASH || mail.trim().toLowerCase() === 's190264@kashima-ed.jp') {
+    if (h === TARGET_HASH) {
       localStorage.setItem('cc_admin_hash', TARGET_HASH);
       isAdmin = true;
       renderPanel();
