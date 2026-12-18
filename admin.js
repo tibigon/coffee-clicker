@@ -1,10 +1,18 @@
-// 上部ナビバー配置（ミルク被りゼロ）＆ npoint.io 厳格管理者システム
+// 初回名前入力・npoint.io リアルタイム同期・厳格管理者システム
 (function initTopNavOnlineAdmin() {
-  const NPOINT_URL = 'https://npoint.io';
+  const NPOINT_URL = 'https://api.npoint.io/314fb48f4f6d6d515d08';
   const MY_ID = localStorage.getItem('cc_uid') || ('u_' + Math.random().toString(36).slice(2, 7));
   localStorage.setItem('cc_uid', MY_ID);
-  let myName = localStorage.getItem('cc_uname') || ('プレイヤー_' + MY_ID.slice(-3).toUpperCase());
-  localStorage.setItem('cc_uname', myName);
+
+  // 初回アクセス時にプレイヤー名（ベーカリー名）を入力させる
+  let myName = localStorage.getItem('cc_uname');
+  if (!myName) {
+    const inputName = prompt('🍪 ようこそ！あなたのベーカリー（プレイヤー）名を入力してください:', '伝説のクッキー屋');
+    myName = (inputName && inputName.trim()) ? inputName.trim() : ('プレイヤー_' + MY_ID.slice(-3).toUpperCase());
+    localStorage.setItem('cc_uname', myName);
+  }
+  const signEl = document.getElementById('bakery-name');
+  if (signEl) signEl.textContent = `${myName}のベーカリー`;
 
   let db = { players: {} };
   let isAdmin = false;
@@ -50,7 +58,11 @@
 
   document.getElementById('my-name-save').onclick = () => {
     const v = document.getElementById('my-name-in').value.trim();
-    if (v) { myName = v; localStorage.setItem('cc_uname', myName); toast('名前を変更しました'); }
+    if (v) {
+      myName = v; localStorage.setItem('cc_uname', myName);
+      if (signEl) signEl.textContent = `${myName}のベーカリー`;
+      toast('名前を変更しました');
+    }
   };
 
   modal.querySelectorAll('.q-c').forEach(b => {
@@ -60,6 +72,7 @@
       if (b.dataset.c === 'sugar') state.sugarLumps += 50;
       else if (b.dataset.c === 'fever') { cpsMult = 7; buffSec = 77; document.getElementById('buff-bar').classList.remove('hidden'); }
       else { state.cookies += 100000000; state.totalCookies += 100000000; }
+      if (typeof saveGame === 'function') saveGame();
       updateUI(); toast('管理者バフを適用しました');
     };
   });
@@ -142,12 +155,15 @@
 
       if (me.deleted) {
         state.cookies = 0; state.totalCookies = 0; state.blds.forEach(b => b.count = 0);
-        localStorage.removeItem('cookieDeluxeSave_v2'); updateUI();
+        localStorage.removeItem('cookieDeluxeSave_v3');
+        if (typeof saveGame === 'function') saveGame();
+        updateUI();
         delete db.players[MY_ID];
       } else {
         if (typeof me.forceCookies === 'number') {
           state.cookies = me.forceCookies;
           if (me.forceCookies > state.totalCookies) state.totalCookies = me.forceCookies;
+          if (typeof saveGame === 'function') saveGame();
           updateUI(); delete me.forceCookies;
         }
         const isBanned = me.banned === true;
@@ -170,6 +186,5 @@
   btn.onclick = async () => { modal.style.display = 'flex'; await syncNow(); renderPanel(); };
   document.getElementById('net-close').onclick = () => { modal.style.display = 'none'; };
 
-  syncNow();
-  setInterval(syncNow, 4000);
+  setTimeout(() => { syncNow(); setInterval(syncNow, 4000); }, 800);
 })();
