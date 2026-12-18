@@ -265,8 +265,12 @@ function spawnMiniCookie(x, y) {
   setTimeout(() => mc.remove(), 700);
 }
 
-document.getElementById('big-cookie').innerHTML = getCookieSVG(false);
-document.getElementById('big-cookie').onclick = (e) => {
+const bigCookieBtn = document.getElementById('big-cookie');
+bigCookieBtn.innerHTML = getCookieSVG(false);
+bigCookieBtn.tabIndex = -1;
+bigCookieBtn.onclick = (e) => {
+  bigCookieBtn.blur();
+  if (e.detail === 0) return;
   const p = getClickPower();
   state.cookies += p; state.totalCookies += p; state.clicks++;
   spawnMiniCookie(e.clientX, e.clientY);
@@ -309,11 +313,47 @@ document.getElementById('ascend-btn').onclick = () => {
   toast('昇天完了！天界スキルツリーでチップスを使おう！');
 };
 
-document.getElementById('save-btn').onclick = () => { localStorage.setItem('cookieDeluxeSave', JSON.stringify(state)); toast('セーブしました！'); };
-document.getElementById('reset-btn').onclick = () => { if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave'); location.reload(); } };
+function saveGame() {
+  try {
+    if (isNaN(state.cookies)) state.cookies = 0;
+    if (isNaN(state.totalCookies)) state.totalCookies = 0;
+    localStorage.setItem('cookieDeluxeSave_v2', JSON.stringify(state));
+  } catch (e) {}
+}
 
-const saved = localStorage.getItem('cookieDeluxeSave');
-if (saved) Object.assign(state, JSON.parse(saved));
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('cookieDeluxeSave_v2');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (typeof data.cookies === 'number' && !isNaN(data.cookies)) state.cookies = data.cookies;
+    if (typeof data.totalCookies === 'number' && !isNaN(data.totalCookies)) state.totalCookies = data.totalCookies;
+    if (typeof data.clicks === 'number') state.clicks = data.clicks;
+    if (typeof data.goldenClicks === 'number') state.goldenClicks = data.goldenClicks;
+    if (typeof data.prestige === 'number') state.prestige = data.prestige;
+    if (typeof data.chips === 'number') state.chips = data.chips;
+    if (Array.isArray(data.heavenlyBought)) state.heavenlyBought = data.heavenlyBought;
+    if (Array.isArray(data.boughtUps)) state.boughtUps = data.boughtUps;
+    if (Array.isArray(data.unlockedAchs)) state.unlockedAchs = data.unlockedAchs;
+    if (typeof data.sugarLumps === 'number') state.sugarLumps = data.sugarLumps;
+    if (typeof data.dragonLv === 'number') state.dragonLv = data.dragonLv;
+    if (Array.isArray(data.garden)) state.garden = data.garden;
+    if (Array.isArray(data.blds)) {
+      data.blds.forEach(sb => {
+        const target = state.blds.find(b => b.id === sb.id);
+        if (target) { target.count = Number(sb.count) || 0; target.lv = Number(sb.lv) || 1; }
+      });
+    }
+  } catch (e) {}
+}
+
+document.getElementById('save-btn').onclick = () => { saveGame(); toast('セーブしました！'); };
+document.getElementById('reset-btn').onclick = () => {
+  if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave_v2'); location.reload(); }
+};
+window.addEventListener('beforeunload', saveGame);
+
+loadGame();
 renderStore(); renderAllViews(); checkAchievements(); updateUI();
 
 setInterval(() => {
@@ -366,7 +406,7 @@ setInterval(() => {
         state.cookies += bonus; state.totalCookies += bonus;
         toast(`ラッキー！+${fmt(bonus)} クッキー獲得！`);
       }
-      updateUI();
+      saveGame(); updateUI();
     };
     document.body.appendChild(gc); setTimeout(() => { if (gc.parentNode) gc.remove(); }, 12000);
   }
@@ -375,5 +415,11 @@ setInterval(() => {
 setInterval(() => {
   const pool = isApocalypse() ? APOC_NEWS : NEWS_LIST;
   document.getElementById('news-ticker').textContent = pool[Math.floor(Math.random() * pool.length)];
-  localStorage.setItem('cookieDeluxeSave', JSON.stringify(state));
-}, 14000);
+  saveGame();
+}, 5000);
+
+document.querySelectorAll('button').forEach(b => b.tabIndex = -1);
+window.addEventListener('keydown', e => {
+  if (['Tab', 'Enter', ' '].includes(e.key) && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
+}, true);
+document.addEventListener('click', e => { if (e.detail === 0) e.stopImmediatePropagation(); }, true);
