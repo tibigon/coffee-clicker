@@ -5,11 +5,11 @@ body {
 }
 .hidden { display: none !important; }
 .buff-bar {
-  position: fixed; bottom: 105px; left: 16%; transform: translateX(-50%); z-index: 200;
+  position: fixed; top: 82px; left: 50.5%; transform: translateX(-50%); z-index: 200;
   background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b);
-  color: #2b1800; font-weight: bold; text-align: center; padding: 5px 14px;
+  color: #2b1800; font-weight: bold; text-align: center; padding: 5px 16px;
   border-radius: 20px; border: 2px solid #fff;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.7); font-size: 0.78rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.7); font-size: 0.8rem;
 }
 
 .cc-wrapper { display: flex; width: 100%; height: 100vh; }
@@ -40,7 +40,7 @@ body {
 .wrinkler-note { color: #ff8a80; font-weight: bold; }
 
 .cookie-stage {
-  position: relative; width: 240px; height: 230px;
+  position: relative; width: 240px; height: 220px;
   display: flex; justify-content: center; align-items: center; z-index: 4;
 }
 .sunburst {
@@ -55,7 +55,6 @@ body {
 .cursor-ring { position: absolute; width: 225px; height: 225px; pointer-events: none; animation: spin 45s linear infinite; }
 .mini-pointer { position: absolute; font-size: 15px; transform-origin: center; filter: drop-shadow(0 2px 2px #000); }
 
-/* クッキーにかぶりつくリンクラー（虫） */
 .wrinkler-ring { position: absolute; width: 230px; height: 230px; pointer-events: none; z-index: 9; }
 .wrinkler-bug {
   position: absolute; font-size: 26px; cursor: pointer; pointer-events: auto;
@@ -71,7 +70,6 @@ body {
 .big-cookie:hover { transform: scale(1.04); }
 .big-cookie:active { transform: scale(0.92); }
 
-/* シュガーランプ＆ドラゴンバー */
 .sugar-bar { display: flex; gap: 6px; z-index: 8; margin-bottom: 4px; }
 .sugar-btn {
   padding: 4px 10px; background: rgba(0,0,0,0.65); border: 1.5px solid #ffd54f;
@@ -79,8 +77,7 @@ body {
 }
 .sugar-btn.dragon { border-color: #ff8a65; color: #ffccbc; }
 
-/* ミルクの波 */
-.milk-tank { position: relative; width: 100%; height: 95px; z-index: 3; overflow: hidden; }
+.milk-tank { position: relative; width: 100%; height: 85px; z-index: 3; overflow: hidden; }
 .milk-label {
   position: absolute; bottom: 8px; width: 100%; text-align: center; z-index: 8;
   font-size: 0.74rem; font-weight: bold; color: #3e2723; text-shadow: 0 1px 0 rgba(255,255,255,0.85);
