@@ -19,6 +19,7 @@
   btn.className = 'nav-tab';
   btn.textContent = '🌐 オンライン';
   btn.style.cssText = 'border-color:#4fc3f7;color:#4fc3f7;';
+  btn.tabIndex = -1;
   const topNav = document.querySelector('.top-nav');
   if (topNav) topNav.insertBefore(btn, document.getElementById('save-btn'));
   else document.body.appendChild(btn);
