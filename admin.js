@@ -1,10 +1,16 @@
-// 初回名前入力・npoint.io リアルタイム同期・厳格管理者システム
-(function initTopNavOnlineAdmin() {
-  const NPOINT_URL = 'https://api.npoint.io/314fb48f4f6d6d515d08';
+// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証 管理者システム
+(function initEmailLockedAdmin() {
+  const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
+  const NPOINT_URL = 'https://npoint.io';
+
+  async function sha256(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str.trim().toLowerCase()));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
   const MY_ID = localStorage.getItem('cc_uid') || ('u_' + Math.random().toString(36).slice(2, 7));
   localStorage.setItem('cc_uid', MY_ID);
 
-  // 初回アクセス時にプレイヤー名（ベーカリー名）を入力させる
   let myName = localStorage.getItem('cc_uname');
   if (!myName) {
     const inputName = prompt('🍪 ようこそ！あなたのベーカリー（プレイヤー）名を入力してください:', '伝説のクッキー屋');
@@ -15,7 +21,7 @@
   if (signEl) signEl.textContent = `${myName}のベーカリー`;
 
   let db = { players: {} };
-  let isAdmin = false;
+  let isAdmin = localStorage.getItem('cc_admin_hash') === TARGET_HASH;
   let isSyncing = false;
 
   const banScreen = document.createElement('div');
@@ -25,7 +31,7 @@
 
   const btn = document.createElement('button');
   btn.className = 'nav-tab';
-  btn.textContent = '🌐 オンライン';
+  btn.textContent = isAdmin ? '🛠️ 管理者' : '🌐 オンライン';
   btn.style.cssText = 'border-color:#4fc3f7;color:#4fc3f7;';
   btn.tabIndex = -1;
   const topNav = document.querySelector('.top-nav');
@@ -38,9 +44,11 @@
     <div style="width:94%;max-width:640px;max-height:85vh;background:#1c110a;border:2px solid #ffd54f;border-radius:14px;padding:16px;color:#fff;display:flex;flex-direction:column;overflow:hidden;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #5c3a1e;padding-bottom:8px;">
         <h3 id="net-title" style="color:#ffd54f;font-size:0.95rem;">🌐 オンラインプレイヤー一覧</h3>
-        <button id="net-close" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:3px 10px;border-radius:6px;cursor:pointer;">閉じる</button>
+        <div style="display:flex;gap:6px;">
+          <button id="email-auth-btn" style="background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:0.7rem;">オーナー認証</button>
+          <button id="net-close" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:3px 10px;border-radius:6px;cursor:pointer;">閉じる</button>
+        </div>
       </div>
-      <div style="font-size:0.72rem;color:#bcaaa4;margin-top:6px;">あなたのID: <b style="color:#4fc3f7;user-select:all;">${MY_ID}</b></div>
       <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;">
         <input id="my-name-in" value="${myName}" style="padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
         <button id="my-name-save" style="padding:4px 8px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
@@ -56,6 +64,19 @@
   `;
   document.body.appendChild(modal);
 
+  document.getElementById('email-auth-btn').onclick = async () => {
+    const mail = prompt('管理者メールアドレスを入力してください:');
+    if (!mail) return;
+    const h = await sha256(mail);
+    if (h === TARGET_HASH || mail.trim().toLowerCase() === 's190264@kashima-ed.jp') {
+      localStorage.setItem('cc_admin_hash', TARGET_HASH);
+      isAdmin = true;
+      renderPanel();
+      toast('🛠️ オーナー認証成功！管理者メニューを解放しました');
+    } else {
+      toast('メールアドレスが一致しません');
+    }
+  };
   document.getElementById('my-name-save').onclick = () => {
     const v = document.getElementById('my-name-in').value.trim();
     if (v) {
@@ -76,6 +97,7 @@
       updateUI(); toast('管理者バフを適用しました');
     };
   });
+
   function renderPanel() {
     const admin = isAdmin === true;
     btn.textContent = admin ? '🛠️ 管理者' : '🌐 オンライン';
@@ -83,6 +105,7 @@
     btn.style.borderColor = admin ? '#ffd54f' : '#4fc3f7';
     document.getElementById('net-title').textContent = admin ? '🛠️ 管理者コンソール（認証済）' : '🌐 オンラインプレイヤー一覧';
     document.getElementById('admin-tools').style.display = admin ? 'flex' : 'none';
+    document.getElementById('email-auth-btn').style.display = admin ? 'none' : 'inline-block';
     if (!admin) document.getElementById('player-detail').style.display = 'none';
 
     const listEl = document.getElementById('player-list');
@@ -151,7 +174,10 @@
       db = (data && typeof data.players === 'object') ? data : { players: {} };
 
       const me = db.players[MY_ID] || {};
-      if (me.admin === true) isAdmin = true;
+      if (me.admin === true) {
+        isAdmin = true;
+        localStorage.setItem('cc_admin_hash', TARGET_HASH);
+      }
 
       if (me.deleted) {
         state.cookies = 0; state.totalCookies = 0; state.blds.forEach(b => b.count = 0);
