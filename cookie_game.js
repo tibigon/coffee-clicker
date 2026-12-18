@@ -9,6 +9,7 @@ let state = {
 let multMode = 1, cpsMult = 1, clickMult = 1, buffSec = 0;
 
 function fmt(n) {
+  if (!n || isNaN(n) || n < 0) return '0';
   if (n < 10000) return Math.floor(n).toLocaleString();
   const u = ['', '万', '億', '兆', '京', '垓'];
   const t = Math.floor(Math.log10(n) / 4);
@@ -89,7 +90,7 @@ function renderAllViews() {
       if (w.hp <= 0) {
         const reward = Math.floor(w.stored * 1.2);
         state.cookies += reward; state.totalCookies += reward;
-        state.wrinklers.splice(idx, 1);
+        state.wrinklers.splice(idx, 1); saveGame();
         toast(`リンクラー撃退！貯めていたクッキー +${fmt(reward)} 獲得！`);
         renderAllViews();
       }
@@ -104,7 +105,7 @@ function renderAllViews() {
     const artUnit = `<span style="display:inline-block;width:28px;height:28px;">${getArtSVG(b.id)}</span>`;
     row.innerHTML = `<div class="show-head"><span>${b.name} Lv.${b.lv} (${b.count})</span><button class="lv-up-btn" ${state.sugarLumps < b.lv ? 'disabled' : ''}>砂糖玉${b.lv}個でLvUP</button></div><div class="show-icons">${artUnit.repeat(Math.min(22, b.count))}</div>`;
     row.querySelector('button').onclick = () => {
-      if (state.sugarLumps >= b.lv) { state.sugarLumps -= b.lv; b.lv++; toast(`${b.name} が Lv.${b.lv} に上昇！(効率+15%)`); renderAllViews(); }
+      if (state.sugarLumps >= b.lv) { state.sugarLumps -= b.lv; b.lv++; saveGame(); toast(`${b.name} が Lv.${b.lv} に上昇！(効率+15%)`); renderAllViews(); }
     };
     box.appendChild(row);
   });
@@ -123,7 +124,7 @@ function renderAllViews() {
       cell.onclick = () => {
         const seed = SEEDS.find(x => x.id === state.selectedSeed);
         if (state.cookies < seed.cost) return toast('クッキーが足りません！');
-        state.cookies -= seed.cost; state.garden[i] = { id: seed.id, sec: seed.growSec }; renderAllViews();
+        state.cookies -= seed.cost; state.garden[i] = { id: seed.id, sec: seed.growSec }; saveGame(); renderAllViews();
       };
     } else {
       const seed = SEEDS.find(x => x.id === plot.id);
@@ -133,7 +134,7 @@ function renderAllViews() {
         const rew = Math.max(seed.cost * 2, getTotalCpS() * seed.rewardMult);
         state.cookies += rew; state.totalCookies += rew; state.garden[i] = null;
         if (seed.id === 'clover') { cpsMult = 7; buffSec = 40; document.getElementById('buff-bar').classList.remove('hidden'); }
-        toast(`${seed.name}を収穫！ +${fmt(rew)} クッキー！`); renderAllViews();
+        saveGame(); toast(`${seed.name}を収穫！ +${fmt(rew)} クッキー！`); renderAllViews();
       };
     }
     gGrid.appendChild(cell);
@@ -148,7 +149,7 @@ function renderAllViews() {
     node.onclick = () => {
       if (bought || !unlocked || state.chips < sk.cost) return;
       state.chips -= sk.cost; state.heavenlyBought.push(sk.id);
-      toast(`天界スキル「${sk.name}」を習得！`); renderAllViews();
+      saveGame(); toast(`天界スキル「${sk.name}」を習得！`); renderAllViews();
     };
     tree.appendChild(node);
   });
@@ -168,7 +169,7 @@ function renderStore() {
       if (state.cookies < u.cost) return toast('クッキーが足りません！');
       state.cookies -= u.cost; state.boughtUps.push(u.id);
       if (u.id === 'u_pledge') { state.wrinklers = []; }
-      toast(`「${u.name}」を購入！`);
+      saveGame(); toast(`「${u.name}」を購入！`);
       renderStore(); renderAllViews(); updateUI();
     };
     upGrid.appendChild(tile);
@@ -184,7 +185,7 @@ function renderStore() {
       const cost = getBldCost(b, multMode);
       if (state.cookies < cost) return;
       state.cookies -= cost; b.count += multMode;
-      renderStore(); renderAllViews(); updateUI();
+      saveGame(); renderStore(); renderAllViews(); updateUI();
     };
     bList.appendChild(row);
   });
@@ -297,33 +298,74 @@ document.getElementById('feed-dragon-btn').onclick = () => {
   const nextD = DRAGON_LEVELS[state.dragonLv + 1];
   if (nextD && state.cookies >= nextD.cost) {
     state.cookies -= nextD.cost; state.dragonLv++;
-    toast(`ドラゴンが「${nextD.name}」に進化！`); checkAchievements(); updateUI();
+    saveGame(); toast(`ドラゴンが「${nextD.name}」に進化！`); checkAchievements(); updateUI();
   }
 };
+
+// 本家クッキークリッカー風：宇宙空間の昇天オーバーレイ画面
+function openCosmicAscension() {
+  const overlay = document.createElement('div');
+  overlay.className = 'ascend-overlay';
+  const renderCosmic = () => {
+    const tiers = [
+      HEAVENLY_SKILLS.filter(s => !s.req),
+      HEAVENLY_SKILLS.filter(s => s.req === 'h_legacy'),
+      HEAVENLY_SKILLS.filter(s => s.req !== null && s.req !== 'h_legacy')
+    ];
+    overlay.innerHTML = `
+      <div class="ascend-header">
+        <h2>🌌 天界のベーカリーへ昇天</h2>
+        <div class="ascend-chips">所持ヘブンリーチップス: ${fmt(state.chips)} 枚 ｜ 名声レベル: ${fmt(state.prestige)} (+${fmt(state.prestige * 10)}%)</div>
+      </div>
+      <div class="constellation-map">
+        ${tiers.map(tier => `<div class="tree-tier">${tier.map(sk => {
+          const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
+          return `<div class="star-node ${bought ? 'bought' : unlocked ? '' : 'locked'}" data-id="${sk.id}"><b>${bought ? '🌟' : unlocked ? '✨' : '🔒'} ${sk.name}</b><br><span style="color:#ffd54f;">${sk.cost} チップ</span><p style="margin-top:4px;font-size:0.7rem;color:#cfd8dc;">${sk.desc}</p></div>`;
+        }).join('')}</div>`).join('')}
+      </div>
+      <button class="reincarnate-btn" id="reincarnate-go">✨ 生まれ変わる（Reincarnate）</button>
+    `;
+    overlay.querySelectorAll('.star-node').forEach(node => {
+      node.onclick = () => {
+        const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
+        const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
+        if (bought || !unlocked || state.chips < sk.cost) return;
+        state.chips -= sk.cost; state.heavenlyBought.push(sk.id);
+        saveGame(); renderCosmic();
+      };
+    });
+    overlay.querySelector('#reincarnate-go').onclick = () => {
+      overlay.remove();
+      renderStore(); renderAllViews(); updateUI();
+      toast('天界の力を宿して新たに転生しました！');
+    };
+  };
+  renderCosmic();
+  document.body.appendChild(overlay);
+}
 
 document.getElementById('ascend-btn').onclick = () => {
   const gain = state.totalCookies < 1000000 ? 0 : Math.max(0, Math.floor(Math.cbrt(state.totalCookies / 1000000)) - state.prestige);
   if (gain <= 0) return toast('昇天には累計100万クッキー以上が必要です！');
-  if (!confirm(`昇天してヘブンリーチップス +${gain}枚 を獲得しますか？`)) return;
+  if (!confirm(`昇天してヘブンリーチップス +${gain}枚 を獲得し、天界の星座ツリーへ進みますか？`)) return;
   state.prestige += gain; state.chips += gain;
   state.cookies = hasH('h_legacy') ? 1000 : 0;
   state.boughtUps = []; state.wrinklers = [];
   state.blds.forEach(b => b.count = 0);
-  renderStore(); renderAllViews(); updateUI();
-  toast('昇天完了！天界スキルツリーでチップスを使おう！');
+  saveGame(); openCosmicAscension();
 };
 
 function saveGame() {
   try {
     if (isNaN(state.cookies)) state.cookies = 0;
     if (isNaN(state.totalCookies)) state.totalCookies = 0;
-    localStorage.setItem('cookieDeluxeSave_v2', JSON.stringify(state));
+    localStorage.setItem('cookieDeluxeSave_v3', JSON.stringify(state));
   } catch (e) {}
 }
 
 function loadGame() {
   try {
-    const raw = localStorage.getItem('cookieDeluxeSave_v2');
+    const raw = localStorage.getItem('cookieDeluxeSave_v3');
     if (!raw) return;
     const data = JSON.parse(raw);
     if (typeof data.cookies === 'number' && !isNaN(data.cookies)) state.cookies = data.cookies;
@@ -347,9 +389,9 @@ function loadGame() {
   } catch (e) {}
 }
 
-document.getElementById('save-btn').onclick = () => { saveGame(); toast('セーブしました！'); };
+document.getElementById('save-btn').onclick = () => { saveGame(); toast('💾 セーブしました！'); };
 document.getElementById('reset-btn').onclick = () => {
-  if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave_v2'); location.reload(); }
+  if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave_v3'); location.reload(); }
 };
 window.addEventListener('beforeunload', saveGame);
 
@@ -416,7 +458,7 @@ setInterval(() => {
   const pool = isApocalypse() ? APOC_NEWS : NEWS_LIST;
   document.getElementById('news-ticker').textContent = pool[Math.floor(Math.random() * pool.length)];
   saveGame();
-}, 5000);
+}, 4000);
 
 document.querySelectorAll('button').forEach(b => b.tabIndex = -1);
 window.addEventListener('keydown', e => {
