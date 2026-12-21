@@ -1,7 +1,7 @@
-// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（平文メアド完全削除版）
+// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（管理者機能大幅強化・完全版）
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
-  const NPOINT_URL = 'https://api.npoint.io/314fb48f4f6d6d515d08';
+  const NPOINT_URL = 'https://npoint.io';
 
   async function sha256(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str.trim().toLowerCase()));
@@ -20,15 +20,21 @@
   const signEl = document.getElementById('bakery-name');
   if (signEl) signEl.textContent = `${myName}のベーカリー`;
 
-  let db = { players: {} };
+  let db = { players: {}, globalEvent: null, broadcast: null };
   let isAdmin = localStorage.getItem('cc_admin_hash') === TARGET_HASH;
   let isSyncing = false;
+  let lastHandledEventId = localStorage.getItem('cc_last_ev') || '';
+  let lastHandledBroadcastId = localStorage.getItem('cc_last_bc') || '';
+  let searchQuery = '';
+  let selectedTargetId = null;
 
+  // BAN画面
   const banScreen = document.createElement('div');
   banScreen.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(20,0,0,0.97);color:#ff5252;z-index:99999;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;';
   banScreen.innerHTML = '<h1>🚫 ACCESS BANNED</h1><p style="color:#fff;margin:12px 0;">管理者によりアクセス禁止（BAN）処分を受けました。</p>';
   document.body.appendChild(banScreen);
 
+  // ナビバーのオンライン／管理者ボタン
   const btn = document.createElement('button');
   btn.className = 'nav-tab';
   btn.textContent = isAdmin ? '🛠️ 管理者' : '🌐 オンライン';
@@ -38,32 +44,179 @@
   if (topNav) topNav.insertBefore(btn, document.getElementById('save-btn'));
   else document.body.appendChild(btn);
 
+  // モーダル本体
   const modal = document.createElement('div');
-  modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:9999;justify-content:center;align-items:center;';
+  modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;justify-content:center;align-items:center;';
   modal.innerHTML = `
-    <div style="width:94%;max-width:640px;max-height:85vh;background:#1c110a;border:2px solid #ffd54f;border-radius:14px;padding:16px;color:#fff;display:flex;flex-direction:column;overflow:hidden;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #5c3a1e;padding-bottom:8px;">
-        <h3 id="net-title" style="color:#ffd54f;font-size:0.95rem;">🌐 オンラインプレイヤー一覧</h3>
+    <div style="width:95%;max-width:780px;max-height:90vh;background:#1c110a;border:2px solid #ffd54f;border-radius:14px;padding:16px;color:#fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 35px rgba(0,0,0,0.9);">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #5c3a1e;padding-bottom:8px;gap:8px;">
+        <div>
+          <h3 id="net-title" style="color:#ffd54f;font-size:1rem;">🌐 オンラインプレイヤー一覧</h3>
+          <div id="net-summary" style="font-size:0.72rem;color:#bcaaa4;margin-top:2px;">同期中...</div>
+        </div>
         <div style="display:flex;gap:6px;">
-          <button id="email-auth-btn" tabindex="-1" style="background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:0.7rem;">オーナー認証</button>
-          <button id="net-close" tabindex="-1" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:3px 10px;border-radius:6px;cursor:pointer;">閉じる</button>
+          <button id="email-auth-btn" tabindex="-1" style="background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:0.72rem;">オーナー認証</button>
+          <button id="admin-logout-btn" tabindex="-1" style="display:none;background:#4a1414;color:#ff8a80;border:1px solid #ff5252;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:0.72rem;">認証解除</button>
+          <button id="net-close" tabindex="-1" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:4px 12px;border-radius:6px;cursor:pointer;font-weight:bold;">閉じる</button>
         </div>
       </div>
+
+      <!-- プレイヤー名変更＆検索バー -->
       <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;">
-        <input id="my-name-in" value="${myName}" style="padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
-        <button id="my-name-save" tabindex="-1" style="padding:4px 8px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
-        <div id="admin-tools" style="display:none;gap:5px;">
-          <button class="q-c" data-c="100000000" tabindex="-1">+1億</button>
-          <button class="q-c" data-c="sugar" tabindex="-1">砂糖玉+50</button>
-          <button class="q-c" data-c="fever" tabindex="-1">7倍フィーバー</button>
+        <input id="my-name-in" value="${myName}" style="padding:5px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
+        <button id="my-name-save" tabindex="-1" style="padding:5px 10px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
+        <input id="player-search" placeholder="🔍 プレイヤー名検索..." style="margin-left:auto;padding:5px 8px;background:#120a05;color:#fff;border:1px solid #6d4c41;border-radius:5px;font-size:0.75rem;width:160px;">
+      </div>
+
+      <!-- 管理者専用：2段構成コントロールパネル -->
+      <div id="admin-panel-box" style="display:none;flex-direction:column;gap:8px;background:#140b06;border:1.5px solid #ffd54f;border-radius:10px;padding:10px;margin-bottom:8px;">
+        <div style="font-size:0.75rem;color:#ffd54f;font-weight:bold;">⚡ 自分用デバッグ強化（ワンクリック即時適用）</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="adm-self" data-act="cookies_1e16" tabindex="-1">+1京クッキー</button>
+          <button class="adm-self" data-act="chips_10k" tabindex="-1">チップ +1万</button>
+          <button class="adm-self" data-act="sugar_100" tabindex="-1">砂糖玉 +100</button>
+          <button class="adm-self" data-act="mp_full" tabindex="-1">MP全回復</button>
+          <button class="adm-self" data-act="fever_77" tabindex="-1">77倍フィーバー</button>
+          <button class="adm-self" data-act="blds_50" tabindex="-1">全18施設 +50</button>
+          <button class="adm-self" data-act="all_ups" tabindex="-1">全アプグレ解放</button>
+          <button class="adm-self" data-act="all_skills" tabindex="-1">全301スキル習得</button>
+          <button class="adm-self" data-act="all_relics" tabindex="-1">全レリック＆実績</button>
+        </div>
+
+        <div style="font-size:0.75rem;color:#81d4fa;font-weight:bold;margin-top:2px;">🌍 サーバー全体イベント（全オンラインプレイヤーにリアルタイム発動！）</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+          <button class="adm-global" data-ev="golden_rain" tabindex="-1">✨ 全員に黄金クッキー降臨</button>
+          <button class="adm-global" data-ev="mega_fever" tabindex="-1">🔥 全員77倍フィーバー(60秒)</button>
+          <button class="adm-global" data-ev="server_gift" tabindex="-1">🎁 全員にギフト(+1兆＆砂糖20)</button>
+          <div style="display:flex;gap:4px;flex:1;min-width:210px;">
+            <input id="bc-input" placeholder="全プレイヤーへ緊急アナウンス..." style="flex:1;padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #4fc3f7;border-radius:5px;font-size:0.74rem;">
+            <button id="bc-send-btn" tabindex="-1" style="padding:4px 10px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">全体送信</button>
+          </div>
         </div>
       </div>
-      <div id="player-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
-      <div id="player-detail" style="margin-top:8px;padding:10px;background:#120a05;border:1px solid #5c3a1e;border-radius:8px;font-size:0.78rem;display:none;"></div>
+
+      <!-- プレイヤー一覧 -->
+      <div id="player-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;"></div>
+
+      <!-- 選択プレイヤー詳細＆遠隔操作パネル -->
+      <div id="player-detail" style="margin-top:8px;padding:10px;background:#120a05;border:1.5px solid #4fc3f7;border-radius:8px;font-size:0.78rem;display:none;"></div>
     </div>
   `;
   document.body.appendChild(modal);
 
+  // ボタンスタイル統一
+  modal.querySelectorAll('.adm-self').forEach(b => {
+    b.style.cssText = 'padding:4px 8px;background:#3e2716;color:#ffd54f;border:1px solid #ffd54f;border-radius:5px;cursor:pointer;font-size:0.71rem;font-weight:bold;';
+    b.onclick = () => runSelfCheat(b.dataset.act);
+  });
+  modal.querySelectorAll('.adm-global').forEach(b => {
+    b.style.cssText = 'padding:4px 8px;background:#102a43;color:#81d4fa;border:1px solid #4fc3f7;border-radius:5px;cursor:pointer;font-size:0.71rem;font-weight:bold;';
+    b.onclick = () => triggerGlobalEvent(b.dataset.ev);
+  });
+
+  // 自分用デバッグ強化の実行
+  function runSelfCheat(act) {
+    if (isAdmin !== true) return;
+    if (act === 'cookies_1e16') {
+      state.cookies += 1e16; state.totalCookies += 1e16;
+      toast('⚡ +1京クッキーを付与しました！');
+    } else if (act === 'chips_10k') {
+      state.chips += 10000; state.prestige += 10000;
+      toast('⚡ ヘブンリーチップス +10,000枚 付与！');
+    } else if (act === 'sugar_100') {
+      state.sugarLumps += 100;
+      toast('⚡ 砂糖玉 +100個 付与！');
+    } else if (act === 'mp_full') {
+      state.mp = 100;
+      toast('⚡ 魔導書MPを100に全回復しました！');
+    } else if (act === 'fever_77') {
+      cpsMult = 77; buffSec = 60;
+      document.getElementById('buff-name').textContent = '管理者ウルトラフィーバー（77倍）';
+      document.getElementById('buff-bar').classList.remove('hidden');
+      toast('⚡ 60秒間 生産力77倍を発動！');
+    } else if (act === 'blds_50') {
+      state.blds.forEach(b => b.count += 50);
+      toast('⚡ 全18施設を +50個 ずつ追加しました！');
+    } else if (act === 'all_ups') {
+      UPGRADES.forEach(u => { if (!state.boughtUps.includes(u.id)) state.boughtUps.push(u.id); });
+      if (typeof SEASON_COOKIES !== 'undefined') {
+        SEASON_COOKIES.forEach(c => { if (!state.seasonBought.includes(c.id)) state.seasonBought.push(c.id); });
+      }
+      toast('⚡ 全アップグレード＆季節限定菓子を一括解放！');
+    } else if (act === 'all_skills') {
+      HEAVENLY_SKILLS.forEach(s => { if (!state.heavenlyBought.includes(s.id)) state.heavenlyBought.push(s.id); });
+      toast(`⚡ 全${HEAVENLY_SKILLS.length}個の天界スキルを一括習得しました！`);
+    } else if (act === 'all_relics') {
+      if (typeof RELICS !== 'undefined') {
+        RELICS.forEach(r => { if (!state.relics.includes(r.id)) state.relics.push(r.id); });
+      }
+      ACHIEVEMENTS.forEach(a => { if (!state.unlockedAchs.includes(a.id)) state.unlockedAchs.push(a.id); });
+      toast('⚡ 全24レリック＆全54実績をアンロック！');
+    }
+    if (typeof saveGame === 'function') saveGame();
+    if (typeof renderStore === 'function') renderStore();
+    if (typeof renderAllViews === 'function') renderAllViews();
+    if (typeof checkAchievements === 'function') checkAchievements();
+    if (typeof updateUI === 'function') updateUI();
+  }
+
+  // サーバー全体イベント発行
+  async function triggerGlobalEvent(evType) {
+    if (isAdmin !== true) return;
+    const evId = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    db.globalEvent = { id: evId, type: evType, ts: Date.now(), by: myName };
+    applyGlobalEvent(db.globalEvent);
+    await saveDB();
+    toast('🌍 全オンラインプレイヤーへ全体イベントを発信しました！');
+  }
+
+  // 受信した全体イベントを自分の画面に適用
+  function applyGlobalEvent(ev) {
+    if (!ev || !ev.id || ev.id === lastHandledEventId) return;
+    if (Date.now() - (ev.ts || 0) > 30000) return;
+    lastHandledEventId = ev.id;
+    localStorage.setItem('cc_last_ev', ev.id);
+
+    if (ev.type === 'golden_rain') {
+      if (typeof spawnGoldenCookie === 'function') spawnGoldenCookie();
+      toast('✨ 【管理者イベント】黄金のクッキーが降臨しました！');
+    } else if (ev.type === 'mega_fever') {
+      cpsMult = 77; buffSec = 60;
+      document.getElementById('buff-name').textContent = 'サーバー全体77倍フィーバー！';
+      document.getElementById('buff-bar').classList.remove('hidden');
+      toast('🔥 【管理者イベント】全員60秒間 生産力77倍フィーバー発動！');
+    } else if (ev.type === 'server_gift') {
+      state.cookies += 1e12; state.totalCookies += 1e12; state.sugarLumps += 20;
+      if (typeof saveGame === 'function') saveGame();
+      toast('🎁 【管理者ギフト】+1兆クッキー ＆ 砂糖玉+20個を受け取りました！');
+    }
+    if (typeof updateUI === 'function') updateUI();
+  }
+
+  // 全体アナウンス送信
+  document.getElementById('bc-send-btn').onclick = async () => {
+    if (isAdmin !== true) return;
+    const msg = document.getElementById('bc-input').value.trim();
+    if (!msg) return;
+    const bcId = 'bc_' + Date.now();
+    db.broadcast = { id: bcId, msg, ts: Date.now(), by: myName };
+    document.getElementById('bc-input').value = '';
+    applyBroadcast(db.broadcast);
+    await saveDB();
+    toast('📢 全員にアナウンスを配信しました');
+  };
+
+  function applyBroadcast(bc) {
+    if (!bc || !bc.id || bc.id === lastHandledBroadcastId) return;
+    if (Date.now() - (bc.ts || 0) > 60000) return;
+    lastHandledBroadcastId = bc.id;
+    localStorage.setItem('cc_last_bc', bc.id);
+    const ticker = document.getElementById('news-ticker');
+    if (ticker) ticker.textContent = `【📢 管理者緊急放送】${bc.msg}`;
+    toast(`📢 管理者放送: ${bc.msg}`);
+  }
+
+  // オーナー認証・解除
   document.getElementById('email-auth-btn').onclick = async () => {
     const mail = prompt('管理者メールアドレスを入力してください:');
     if (!mail) return;
@@ -72,10 +225,18 @@
       localStorage.setItem('cc_admin_hash', TARGET_HASH);
       isAdmin = true;
       renderPanel();
-      toast('🛠️ オーナー認証成功！管理者メニューを解放しました');
+      toast('🛠️ オーナー認証成功！フル管理者コンソールを解放しました');
     } else {
       toast('メールアドレスが一致しません');
     }
+  };
+
+  document.getElementById('admin-logout-btn').onclick = () => {
+    localStorage.removeItem('cc_admin_hash');
+    isAdmin = false;
+    selectedTargetId = null;
+    renderPanel();
+    toast('管理者モードを解除しました');
   };
 
   document.getElementById('my-name-save').onclick = () => {
@@ -87,88 +248,141 @@
     }
   };
 
-  modal.querySelectorAll('.q-c').forEach(b => {
-    b.style.cssText = 'padding:4px 8px;background:#3e2716;color:#ffd54f;border:1px solid #ffd54f;border-radius:5px;cursor:pointer;font-size:0.74rem;font-weight:bold;';
-    b.onclick = () => {
-      if (isAdmin !== true) return;
-      if (b.dataset.c === 'sugar') state.sugarLumps += 50;
-      else if (b.dataset.c === 'fever') {
-        cpsMult = 7; buffSec = 77;
-        document.getElementById('buff-name').textContent = '管理者フィーバー（CpS 7倍）';
-        document.getElementById('buff-bar').classList.remove('hidden');
-      } else {
-        state.cookies += 100000000; state.totalCookies += 100000000;
-      }
-      if (typeof saveGame === 'function') saveGame();
-      updateUI(); toast('管理者バフを適用しました');
-    };
-  });
+  document.getElementById('player-search').oninput = (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    renderPanel();
+  };
 
   function renderPanel() {
     const admin = isAdmin === true;
     btn.textContent = admin ? '🛠️ 管理者' : '🌐 オンライン';
     btn.style.color = admin ? '#ffd54f' : '#4fc3f7';
     btn.style.borderColor = admin ? '#ffd54f' : '#4fc3f7';
-    document.getElementById('net-title').textContent = admin ? '🛠️ 管理者コンソール（認証済）' : '🌐 オンラインプレイヤー一覧';
-    document.getElementById('admin-tools').style.display = admin ? 'flex' : 'none';
+
+    document.getElementById('net-title').textContent = admin ? '🛠️ 管理者マスターコンソール（認証済）' : '🌐 オンラインプレイヤーランキング';
+    document.getElementById('admin-panel-box').style.display = admin ? 'flex' : 'none';
     document.getElementById('email-auth-btn').style.display = admin ? 'none' : 'inline-block';
-    if (!admin) document.getElementById('player-detail').style.display = 'none';
+    document.getElementById('admin-logout-btn').style.display = admin ? 'inline-block' : 'none';
+    if (!admin) {
+      document.getElementById('player-detail').style.display = 'none';
+      selectedTargetId = null;
+    }
 
     const listEl = document.getElementById('player-list');
     listEl.innerHTML = '';
     const now = Date.now();
-    const list = Object.values(db.players || {}).filter(p => admin || !p.banned).sort((a, b) => (b.cookies || 0) - (a.cookies || 0));
+    const allPlayers = Object.values(db.players || {});
+    const onlineCnt = allPlayers.filter(p => (now - (p.ts || 0)) < 15000 && !p.banned).length;
+    const totalCookiesSum = allPlayers.reduce((sum, p) => sum + (Number(p.cookies) || 0), 0);
+
+    document.getElementById('net-summary').textContent =
+      `🟢 オンライン: ${onlineCnt}人 ／ 登録総数: ${allPlayers.length}人 ／ 総流通クッキー: ${fmt(totalCookiesSum)}枚`;
+
+    const list = allPlayers
+      .filter(p => admin || !p.banned)
+      .filter(p => !searchQuery || (p.name || '').toLowerCase().includes(searchQuery) || (p.id || '').toLowerCase().includes(searchQuery))
+      .sort((a, b) => (b.cookies || 0) - (a.cookies || 0));
 
     list.forEach((p, idx) => {
       const isOnline = (now - (p.ts || 0)) < 15000;
+      const isSelected = selectedTargetId === p.id;
       const row = document.createElement('div');
-      row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:${p.banned ? '#3b0d0d' : '#2c1a0e'};border:1px solid ${p.banned ? '#ff5252' : '#5c3a1e'};border-radius:8px;font-size:0.8rem;`;
+      row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:${p.banned ? '#3b0d0d' : isSelected ? '#362312' : '#2c1a0e'};border:1.5px solid ${p.banned ? '#ff5252' : isSelected ? '#4fc3f7' : '#5c3a1e'};border-radius:8px;font-size:0.8rem;gap:6px;`;
+
       const adminBtns = admin ? `
-        <div style="display:flex;gap:4px;">
-          <button class="v-btn" tabindex="-1" style="padding:4px 7px;background:#1b3652;color:#fff;border:1px solid #4fc3f7;border-radius:5px;cursor:pointer;font-size:0.72rem;">閲覧</button>
-          <button class="d-btn" tabindex="-1" style="padding:4px 7px;background:#4e342e;color:#ffcc80;border:1px solid #ff9800;border-radius:5px;cursor:pointer;font-size:0.72rem;">削除</button>
-          <button class="b-btn" tabindex="-1" style="padding:4px 7px;background:${p.banned ? '#2e7d32' : '#b71c1c'};color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.72rem;">${p.banned ? '解除' : 'BAN'}</button>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+          <button class="v-btn" tabindex="-1" style="padding:4px 7px;background:#1b3652;color:#fff;border:1px solid #4fc3f7;border-radius:5px;cursor:pointer;font-size:0.71rem;">介入・編集</button>
+          <button class="g-btn" tabindex="-1" style="padding:4px 7px;background:#2e4a22;color:#a5d6a7;border:1px solid #66bb6a;border-radius:5px;cursor:pointer;font-size:0.71rem;">🎁送付</button>
+          <button class="d-btn" tabindex="-1" style="padding:4px 7px;background:#4e342e;color:#ffcc80;border:1px solid #ff9800;border-radius:5px;cursor:pointer;font-size:0.71rem;">削除</button>
+          <button class="b-btn" tabindex="-1" style="padding:4px 7px;background:${p.banned ? '#2e7d32' : '#b71c1c'};color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.71rem;">${p.banned ? 'BAN解除' : 'BAN'}</button>
         </div>` : '';
 
       row.innerHTML = `
-        <div>
-          <b>#${idx + 1} ${p.name}</b> ${p.id === MY_ID ? '<span style="color:#4fc3f7;">(あなた)</span>' : ''}
-          <span style="font-size:0.72rem;color:${p.banned ? '#ff5252' : isOnline ? '#a5d6a7' : '#9e9e9e'};">${p.banned ? '🚫 BAN' : isOnline ? '🟢 オンライン' : '⚪ オフライン'}</span><br>
-          <span style="color:#ffd54f;">🍪 ${fmt(p.cookies || 0)}</span> ｜ 毎秒: ${fmt(p.cps || 0)}
+        <div style="min-width:0;">
+          <b>#${idx + 1} ${p.name}</b>
+          ${p.admin ? '<span style="background:#ffd54f;color:#000;font-size:0.65rem;padding:1px 5px;border-radius:4px;font-weight:bold;margin-left:3px;">ADMIN</span>' : ''}
+          ${p.id === MY_ID ? '<span style="color:#4fc3f7;font-size:0.72rem;">(あなた)</span>' : ''}
+          <span style="font-size:0.71rem;color:${p.banned ? '#ff5252' : isOnline ? '#a5d6a7' : '#9e9e9e'};">
+            ${p.banned ? '🚫 BAN' : isOnline ? '🟢 オンライン' : '⚪ オフライン'}
+          </span><br>
+          <span style="color:#ffd54f;">🍪 ${fmt(p.cookies || 0)}</span> ｜ 毎秒: ${fmt(p.cps || 0)} ｜ 転生: ${fmt(p.prestige || 0)}
         </div>${adminBtns}
       `;
+
       if (admin) {
-        row.querySelector('.v-btn').onclick = () => showDetail(p);
+        row.querySelector('.v-btn').onclick = () => { selectedTargetId = p.id; renderPanel(); showDetail(p); };
+        row.querySelector('.g-btn').onclick = async () => {
+          if (!db.players[p.id]) return;
+          db.players[p.id].giftPack = { cookies: 1e12, sugar: 25, fever: true, ts: Date.now() };
+          await saveDB();
+          toast(`🎁 「${p.name}」にギフト（+1兆・砂糖25・77倍フィーバー）を送りました！`);
+        };
         row.querySelector('.d-btn').onclick = async () => {
-          if (!confirm(`「${p.name}」のデータを削除しますか？`)) return;
+          if (!confirm(`「${p.name}」のセーブデータを完全初期化（削除）しますか？`)) return;
           if (db.players[p.id]) db.players[p.id].deleted = true;
           await saveDB(); renderPanel(); toast(`🗑️ ${p.name} のデータを削除しました`);
         };
         row.querySelector('.b-btn').onclick = async () => {
           if (db.players[p.id]) db.players[p.id].banned = !db.players[p.id].banned;
-          await saveDB(); renderPanel(); toast(db.players[p.id]?.banned ? `🚫 ${p.name} をBANしました` : `✅ BAN解除しました`);
+          await saveDB(); renderPanel();
+          toast(db.players[p.id]?.banned ? `🚫 ${p.name} をBANしました` : `✅ ${p.name} のBANを解除しました`);
         };
       }
       listEl.appendChild(row);
     });
+
+    if (admin && selectedTargetId && db.players[selectedTargetId]) {
+      showDetail(db.players[selectedTargetId]);
+    }
   }
 
   function showDetail(p) {
     if (isAdmin !== true) return;
     const det = document.getElementById('player-detail');
     det.style.display = 'block';
-    const bStr = p.blds ? Object.entries(p.blds).map(([k, v]) => `${k}: ${v}`).join(' / ') : 'なし';
-    det.innerHTML = `<b>🔍 ${p.name}</b> (ID: ${p.id})<br>所持クッキー: <b style="color:#ffd54f;">${fmt(p.cookies || 0)}</b><br>施設: ${bStr}<br><div style="margin-top:6px;display:flex;gap:5px;"><input id="set-v" type="number" placeholder="変更後のクッキー数" style="flex:1;padding:4px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:4px;"><button id="set-go" tabindex="-1" style="padding:4px 10px;background:#ffd54f;color:#000;font-weight:bold;border:none;border-radius:4px;cursor:pointer;">書き換え</button></div>`;
-    document.getElementById('set-go').onclick = async () => {
-      const val = Number(document.getElementById('set-v').value);
+    const bStr = p.blds ? Object.entries(p.blds).map(([k, v]) => `${k}:${v}`).join(' / ') : 'なし';
+    det.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b>🔍 遠隔介入パネル：${p.name} <span style="color:#90caf9;">(ID: ${p.id})</span></b>
+        <button id="det-close" tabindex="-1" style="background:none;border:1px solid #6d4c41;color:#bcaaa4;padding:1px 6px;border-radius:4px;cursor:pointer;font-size:0.7rem;">閉じる</button>
+      </div>
+      <div style="margin:4px 0;color:#ffe0b2;">所持クッキー: <b style="color:#ffd54f;">${fmt(p.cookies || 0)}</b> ｜ 名声: <b>${fmt(p.prestige || 0)}</b></div>
+      <div style="font-size:0.71rem;color:#bcaaa4;max-height:38px;overflow-y:auto;">所有施設: ${bStr}</div>
+      <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+        <input id="set-v" type="number" placeholder="書き換えるクッキー数" style="flex:1;min-width:140px;padding:4px 6px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:4px;font-size:0.75rem;">
+        <button id="set-go" tabindex="-1" style="padding:4px 10px;background:#ffd54f;color:#000;font-weight:bold;border:none;border-radius:4px;cursor:pointer;font-size:0.74rem;">クッキー書き換え</button>
+        <button id="toggle-adm-btn" tabindex="-1" style="padding:4px 9px;background:#311b92;color:#e1bee7;border:1px solid #ab47bc;border-radius:4px;cursor:pointer;font-size:0.72rem;">${p.admin ? 'Admin剥奪' : 'Admin付与'}</button>
+        <button id="force-ascend-btn" tabindex="-1" style="padding:4px 9px;background:#4a1414;color:#ff8a80;border:1px solid #ff5252;border-radius:4px;cursor:pointer;font-size:0.72rem;">強制転生リセット</button>
+      </div>
+    `;
+    det.querySelector('#det-close').onclick = () => { selectedTargetId = null; det.style.display = 'none'; renderPanel(); };
+    det.querySelector('#set-go').onclick = async () => {
+      const val = Number(det.querySelector('#set-v').value);
       if (isNaN(val) || val < 0) return;
       if (db.players[p.id]) db.players[p.id].forceCookies = val;
-      await saveDB(); renderPanel(); toast(`✏️ クッキー数を ${fmt(val)} に書き換えました`);
+      await saveDB(); renderPanel(); toast(`✏️ 「${p.name}」のクッキー数を ${fmt(val)} に書き換えました`);
+    };
+    det.querySelector('#toggle-adm-btn').onclick = async () => {
+      if (!db.players[p.id]) return;
+      db.players[p.id].admin = !db.players[p.id].admin;
+      await saveDB(); renderPanel();
+      toast(db.players[p.id].admin ? `👑 ${p.name} に管理者権限を付与しました` : `⬇️ ${p.name} の管理者権限を剥奪しました`);
+    };
+    det.querySelector('#force-ascend-btn').onclick = async () => {
+      if (!confirm(`「${p.name}」に強制転生（施設・所持クッキーリセット）を実行しますか？`)) return;
+      if (db.players[p.id]) db.players[p.id].forceAscend = true;
+      await saveDB(); renderPanel(); toast(`🌀 ${p.name} に強制転生コマンドを送信しました`);
     };
   }
 
   async function saveDB() {
-    try { await fetch(NPOINT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db) }); } catch (e) {}
+    try {
+      await fetch(NPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(db)
+      });
+    } catch (e) {}
   }
 
   async function syncNow() {
@@ -179,10 +393,15 @@
       const data = await res.json();
       db = (data && typeof data.players === 'object') ? data : { players: {} };
 
+      if (db.globalEvent) applyGlobalEvent(db.globalEvent);
+      if (db.broadcast) applyBroadcast(db.broadcast);
+
       const me = db.players[MY_ID] || {};
-      if (me.admin === true) {
+      if (me.admin === true && !isAdmin) {
         isAdmin = true;
         localStorage.setItem('cc_admin_hash', TARGET_HASH);
+      } else if (me.admin === false && isAdmin && localStorage.getItem('cc_admin_hash') !== TARGET_HASH) {
+        isAdmin = false;
       }
 
       if (me.deleted) {
@@ -197,7 +416,31 @@
           if (me.forceCookies > state.totalCookies) state.totalCookies = me.forceCookies;
           if (typeof saveGame === 'function') saveGame();
           updateUI(); delete me.forceCookies;
+          toast('✏️ 管理者により所持クッキー数が変更されました');
         }
+        if (me.forceAscend) {
+          state.cookies = 0; state.boughtUps = []; state.wrinklers = [];
+          state.blds.forEach(b => b.count = 0);
+          if (typeof saveGame === 'function') saveGame();
+          if (typeof renderStore === 'function') renderStore();
+          if (typeof renderAllViews === 'function') renderAllViews();
+          updateUI(); delete me.forceAscend;
+          toast('🌀 管理者により強制転生が実行されました');
+        }
+        if (me.giftPack) {
+          state.cookies += (me.giftPack.cookies || 0);
+          state.totalCookies += (me.giftPack.cookies || 0);
+          state.sugarLumps += (me.giftPack.sugar || 0);
+          if (me.giftPack.fever) {
+            cpsMult = 77; buffSec = 60;
+            document.getElementById('buff-name').textContent = '管理者プレゼント77倍フィーバー！';
+            document.getElementById('buff-bar').classList.remove('hidden');
+          }
+          if (typeof saveGame === 'function') saveGame();
+          updateUI(); delete me.giftPack;
+          toast('🎁 管理者から特別ギフトが届きました！');
+        }
+
         const isBanned = me.banned === true;
         banScreen.style.display = isBanned ? 'flex' : 'none';
         const myBlds = {};
