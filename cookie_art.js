@@ -24,7 +24,7 @@ function getCookieSVG(isGolden = false) {
   </svg>`;
 }
 
-// 2. 絵文字ゼロ！施設ごとの完全描き下ろしオリジナルSVGイラスト
+// 2. 絵文字ゼロ！施設・スキル・農園の専用描き下ろしSVGイラスト
 function getArtSVG(id) {
   const arts = {
     cursor: `<svg viewBox="0 0 64 64"><polygon points="18,8 18,48 28,39 36,55 43,51 35,35 48,35" fill="#fff" stroke="#1a1a1a" stroke-width="3" stroke-linejoin="round"/></svg>`,
@@ -38,10 +38,15 @@ function getArtSVG(id) {
     ship: `<svg viewBox="0 0 64 64"><path d="M32 6 Q46 24 44 46 L20 46 Q18 24 32 6 Z" fill="#eceff1" stroke="#263238" stroke-width="2.5"/><polygon points="20,36 10,48 20,46" fill="#d32f2f"/><polygon points="44,36 54,48 44,46" fill="#d32f2f"/><circle cx="32" cy="26" r="5" fill="#29b6f6"/><polygon points="26,46 32,58 38,46" fill="#ff9800"/></svg>`,
     alchemy: `<svg viewBox="0 0 64 64"><rect x="27" y="10" width="10" height="12" fill="#b0bec5" stroke="#263238" stroke-width="2"/><path d="M27 22 L14 52 Q14 56 20 56 L44 56 Q50 56 50 52 L37 22 Z" fill="#80deea" stroke="#006064" stroke-width="2.5"/><path d="M18 44 L46 44 L48 53 L16 53 Z" fill="#ffb300"/></svg>`,
     portal: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#1a0033" stroke="#ab47bc" stroke-width="3"/><circle cx="32" cy="32" r="16" fill="none" stroke="#ea80fc" stroke-width="3" stroke-dasharray="6 4"/><circle cx="32" cy="32" r="7" fill="#fff"/></svg>`,
-    time: `<svg viewBox="0 0 64 64"><rect x="16" y="8" width="32" height="5" fill="#8d6e63"/><rect x="16" y="51" width="32" height="5" fill="#8d6e63"/><polygon points="20,13 44,13 32,32" fill="#ffe082" stroke="#5d4037" stroke-width="2"/><polygon points="32,32 20,51 44,51" fill="#ffb300" stroke="#5d4037" stroke-width="2"/></svg>`
+    time: `<svg viewBox="0 0 64 64"><rect x="16" y="8" width="32" height="5" fill="#8d6e63"/><rect x="16" y="51" width="32" height="5" fill="#8d6e63"/><polygon points="20,13 44,13 32,32" fill="#ffe082" stroke="#5d4037" stroke-width="2"/><polygon points="32,32 20,51 44,51" fill="#ffb300" stroke="#5d4037" stroke-width="2"/></svg>`,
+    star: `<svg viewBox="0 0 64 64"><polygon points="32,4 39,23 59,23 43,35 49,55 32,43 15,55 21,35 5,23 25,23" fill="#ffd54f" stroke="#ff6f00" stroke-width="2.5"/></svg>`,
+    clover: `<svg viewBox="0 0 64 64"><circle cx="24" cy="24" r="10" fill="#66bb6a" stroke="#1b5e20" stroke-width="2"/><circle cx="40" cy="24" r="10" fill="#66bb6a" stroke="#1b5e20" stroke-width="2"/><circle cx="24" cy="40" r="10" fill="#66bb6a" stroke="#1b5e20" stroke-width="2"/><circle cx="40" cy="40" r="10" fill="#ffd54f" stroke="#f57f17" stroke-width="2"/><path d="M32 42 Q34 56 26 60" stroke="#2e7d32" stroke-width="3" fill="none"/></svg>`,
+    dragon: `<svg viewBox="0 0 64 64"><path d="M16 44 Q12 20 32 14 Q48 18 46 38 L54 32 L48 48 L18 50 Z" fill="#ff7043" stroke="#bf360c" stroke-width="2.5"/><polygon points="26,16 22,6 32,14" fill="#ffd54f"/><polygon points="38,16 42,6 32,14" fill="#ffd54f"/><circle cx="38" cy="26" r="3" fill="#fff"/></svg>`,
+    sugar: `<svg viewBox="0 0 64 64"><polygon points="32,8 52,20 52,44 32,56 12,44 12,20" fill="#e1f5fe" stroke="#0288d1" stroke-width="2.5"/><polyline points="12,20 32,32 52,20" fill="none" stroke="#4fc3f7" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="56" stroke="#4fc3f7" stroke-width="2"/></svg>`
   };
   return arts[id] || arts.cursor;
 }
+
 const BUILDINGS = [
   { id: 'cursor', name: 'カーソル', baseCost: 15, baseCps: 0.1, count: 0, lv: 1, desc: '10秒ごとに自動で1回クリック。' },
   { id: 'grandma', name: 'グランマ', baseCost: 100, baseCps: 1, count: 0, lv: 1, desc: '愛情込めてクッキーを焼く優しいおばあちゃん。' },
@@ -76,19 +81,20 @@ const UPGRADES = [
   { id: 'u_a1', name: '賢者のクッキー石', art: 'alchemy', cost: 750000000000, target: 'alchemy', mult: 2, req: 1, desc: '錬金術ラボ効率2倍' }
 ];
 
+// 放射状宇宙スキルツリー座標（中央50%,50%から放射状に広がる星座配置）
 const HEAVENLY_SKILLS = [
-  { id: 'h_legacy', name: '天界の遺産', cost: 1, req: null, desc: '転生後の全生産力 +25% ＆ 初期クッキー1,000枚支給' },
-  { id: 'h_twin', name: '双子の門', cost: 5, req: 'h_legacy', desc: 'グランマと農場の生産効率が永続で 2倍' },
-  { id: 'h_golden', name: '黄金の四つ葉', cost: 15, req: 'h_legacy', desc: 'ゴールデンクッキーの出現率 2倍 ＆ 効果時間 +30%' },
-  { id: 'h_synergy', name: '天界のシナジー', cost: 40, req: 'h_twin', desc: '所持している施設総数に応じて全CpSが大幅上昇' },
-  { id: 'h_dragon', name: '竜の卵（クラムブロール）', cost: 25, req: 'h_golden', desc: 'クッキードラゴンのオーラ効果を 2倍 に強化' },
-  { id: 'h_sugar', name: '甘い天啓', cost: 100, req: 'h_synergy', desc: '砂糖玉（シュガーランプ）の成長速度 2倍' }
+  { id: 'h_legacy', name: '天界の遺産', art: 'star', x: 50, y: 50, cost: 1, req: null, desc: '転生後の全生産力 +25% ＆ 初期クッキー1,000枚支給' },
+  { id: 'h_twin', name: '双子の門', art: 'grandma', x: 24, y: 34, cost: 5, req: 'h_legacy', desc: 'グランマと農場の生産効率が永続で 2倍' },
+  { id: 'h_golden', name: '黄金の四つ葉', art: 'clover', x: 76, y: 34, cost: 15, req: 'h_legacy', desc: 'ゴールデンクッキーの出現率 2倍 ＆ 効果時間 +30%' },
+  { id: 'h_synergy', name: '天界のシナジー', art: 'portal', x: 20, y: 74, cost: 40, req: 'h_twin', desc: '所持している施設総数に応じて全CpSが大幅上昇' },
+  { id: 'h_dragon', name: '竜の卵（クラムブロール）', art: 'dragon', x: 80, y: 74, cost: 25, req: 'h_golden', desc: 'クッキードラゴンのオーラ効果を 2倍 に強化' },
+  { id: 'h_sugar', name: '甘い天啓', art: 'sugar', x: 50, y: 86, cost: 100, req: 'h_synergy', desc: '砂糖玉（シュガーランプ）の成長速度 2倍' }
 ];
 
 const SEEDS = [
-  { id: 'wheat', name: 'ベーカー小麦', cost: 500, growSec: 15, rewardMult: 60, desc: '15秒で育ち、60秒分のCpSを収穫' },
-  { id: 'thumb', name: 'サムコーン', cost: 5000, growSec: 25, rewardMult: 150, desc: '25秒で育ち、150秒分のCpSを収穫' },
-  { id: 'clover', name: 'ゴールデンクローバー', cost: 50000, growSec: 40, rewardMult: 400, desc: '40秒で育ち、400秒分のCpS＋フィーバー発動' }
+  { id: 'wheat', name: 'ベーカー小麦', art: 'farm', cost: 500, growSec: 15, rewardMult: 60, desc: '15秒で育ち、60秒分のCpSを収穫' },
+  { id: 'thumb', name: 'サムコーン', art: 'alchemy', cost: 5000, growSec: 25, rewardMult: 150, desc: '25秒で育ち、150秒分のCpSを収穫' },
+  { id: 'clover', name: 'ゴールデンクローバー', art: 'clover', cost: 50000, growSec: 40, rewardMult: 400, desc: '40秒で育ち、400秒分のCpS＋フィーバー発動' }
 ];
 
 const DRAGON_LEVELS = [
