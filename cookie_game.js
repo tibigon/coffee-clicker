@@ -11,12 +11,26 @@ let multMode = 1, cpsMult = 1, clickMult = 1, buffSec = 0;
 function fmt(n) {
   if (!n || isNaN(n) || n < 0) return '0';
   if (n < 10000) return Math.floor(n).toLocaleString();
-  const u = ['', '万', '億', '兆', '京', '垓'];
+  const u = ['', '万', '億', '兆', '京', '垓', '𥝱', '穣', '溝', '澗', '正', '載'];
   const t = Math.floor(Math.log10(n) / 4);
   return t >= u.length ? n.toExponential(2) : (n / Math.pow(10, t * 4)).toFixed(2) + u[t];
 }
 
 function hasH(id) { return state.heavenlyBought.includes(id); }
+
+// 301個の天界スキルの合計ボーナスを一括集計
+function getHeavenlyBonuses() {
+  const b = {
+    cps: 0, click: 0, bld_grandma: 0, bld_farm: 0,
+    bld_industry: 0, bld_magic: 0, bld_cosmic: 0, bld_hyper: 0,
+    golden: 0, discount: 0, dragon: 0, sugar: 0
+  };
+  state.heavenlyBought.forEach(id => {
+    const sk = HEAVENLY_SKILLS.find(x => x.id === id);
+    if (sk && b[sk.type] !== undefined) b[sk.type] += sk.val;
+  });
+  return b;
+}
 
 function getBldMult(id) {
   let m = 1;
@@ -25,13 +39,22 @@ function getBldMult(id) {
   UPGRADES.forEach(u => {
     if (state.boughtUps.includes(u.id) && (u.target === id || u.target === 'global')) m *= u.mult;
   });
-  if (hasH('h_twin') && (id === 'grandma' || id === 'farm')) m *= 2;
+
+  const hb = getHeavenlyBonuses();
+  if (id === 'cursor') m *= (1 + hb.click);
+  if (id === 'grandma') m *= (1 + hb.bld_grandma);
+  if (id === 'farm') m *= (1 + hb.bld_farm);
+  if (['mine', 'factory', 'bank'].includes(id)) m *= (1 + hb.bld_industry);
+  if (['temple', 'wizard', 'ship'].includes(id)) m *= (1 + hb.bld_magic);
+  if (['alchemy', 'portal', 'time'].includes(id)) m *= (1 + hb.bld_cosmic);
+  if (['antimatter', 'prism', 'chancemaker', 'fractal', 'jsconsole', 'idleverse'].includes(id)) m *= (1 + hb.bld_hyper);
   return m;
 }
 
 function getDragonMult() {
-  const base = state.dragonLv === 1 ? 0.5 : state.dragonLv === 2 ? 1.5 : state.dragonLv >= 3 ? 3.0 : 0;
-  return 1 + base * (hasH('h_dragon') ? 2 : 1);
+  const hb = getHeavenlyBonuses();
+  const base = state.dragonLv === 1 ? 0.5 : state.dragonLv === 2 ? 1.5 : state.dragonLv === 3 ? 3.0 : state.dragonLv >= 4 ? 7.0 : 0;
+  return 1 + base * (1 + hb.dragon);
 }
 
 function getTotalCpS() {
@@ -40,22 +63,27 @@ function getTotalCpS() {
     total += b.count * b.baseCps * getBldMult(b.id);
     totalBlds += b.count;
   });
-  const milkB = 1 + state.unlockedAchs.length * 0.04;
-  const presB = 1 + state.prestige * 0.1 + (hasH('h_legacy') ? 0.25 : 0);
-  const synB = hasH('h_synergy') ? (1 + totalBlds * 0.005) : 1;
-  return total * milkB * presB * synB * getDragonMult() * cpsMult;
+  const hb = getHeavenlyBonuses();
+  const milkB = 1 + state.unlockedAchs.length * 0.04 * (1 + hb.dragon * 0.5);
+  const presB = 1 + state.prestige * 0.1 + hb.cps;
+  const sugarB = 1 + Math.min(300, state.sugarLumps) * (hb.sugar * 0.15);
+  const synB = 1 + totalBlds * (hb.cps * 0.002);
+  return total * milkB * presB * sugarB * synB * getDragonMult() * cpsMult;
 }
 
 function getClickPower() {
+  const hb = getHeavenlyBonuses();
   const cMult = getBldMult('cursor');
-  const dClick = state.dragonLv >= 2 ? 2 : 1;
-  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * dClick * clickMult);
+  const dClick = state.dragonLv >= 4 ? 5 : state.dragonLv >= 2 ? 2 : 1;
+  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * (1 + hb.click) * dClick * clickMult);
 }
 
 function getBldCost(bld, amt) {
+  const hb = getHeavenlyBonuses();
+  const disc = Math.max(0.25, 1 - hb.discount);
   let sum = 0;
-  for (let i = 0; i < amt; i++) sum += Math.floor(bld.baseCost * Math.pow(1.15, bld.count + i));
-  return sum;
+  for (let i = 0; i < amt; i++) sum += Math.floor(bld.baseCost * Math.pow(1.15, bld.count + i) * disc);
+  return Math.max(1, sum);
 }
 
 function isApocalypse() { return state.boughtUps.includes('u_apoc2') && !state.boughtUps.includes('u_pledge'); }
@@ -67,49 +95,149 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2300);
 }
 
-// 放射状宇宙スキルツリー共通レンダラー（転生タブ＆昇天オーバーレイ両用）
-function renderRadialTree(containerEl, onUpdate) {
+// 301スキル対応：超高速ビューポート・カリング＋ドラッグ＆ズーム宇宙スキルツリー
+function mountCosmicTree(containerEl, onSkillBought) {
   if (!containerEl) return;
-  const linesSvg = HEAVENLY_SKILLS.filter(s => s.req).map(sk => {
-    const parent = HEAVENLY_SKILLS.find(p => p.id === sk.req);
-    if (!parent) return '';
-    const active = hasH(parent.id);
-    const bought = hasH(sk.id);
-    const color = bought ? '#ffd54f' : active ? '#4fc3f7' : '#37474f';
-    const dash = active ? '' : 'stroke-dasharray="5 5"';
-    return `<line x1="${parent.x}%" y1="${parent.y}%" x2="${sk.x}%" y2="${sk.y}%" stroke="${color}" stroke-width="${bought ? 3.5 : 2}" ${dash} />`;
-  }).join('');
+  const MAP_W = 4400, MAP_H = 4400;
+  let scale = 0.68;
+  let panX = 0, panY = 0;
+  let isDragging = false, startX = 0, startY = 0;
 
-  const nodesHtml = HEAVENLY_SKILLS.map(sk => {
-    const bought = hasH(sk.id);
-    const unlocked = !sk.req || hasH(sk.req);
-    const cls = bought ? 'bought' : unlocked ? '' : 'locked';
-    return `
-      <div class="radial-node ${cls}" data-id="${sk.id}" style="left:${sk.x}%;top:${sk.y}%;" title="${sk.desc}">
-        <div class="radial-node-icon">${getArtSVG(sk.art || 'star')}</div>
-        <b style="color:${bought ? '#ffd54f' : '#fff'};">${sk.name}</b><br>
-        <span style="color:#81d4fa;font-weight:bold;">${bought ? '習得済' : sk.cost + ' チップ'}</span>
-        <p style="margin-top:2px;font-size:0.62rem;color:#cfd8dc;line-height:1.25;">${sk.desc}</p>
-      </div>
-    `;
-  }).join('');
+  containerEl.className = 'radial-viewport';
+  containerEl.innerHTML = `
+    <div class="radial-controls">
+      <span id="tree-counter" style="font-size:0.72rem;color:#ffd54f;font-weight:bold;margin-right:4px;">習得: ${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}</span>
+      <button class="radial-ctrl-btn" data-act="in" tabindex="-1">＋</button>
+      <button class="radial-ctrl-btn" data-act="out" tabindex="-1">－</button>
+      <button class="radial-ctrl-btn" data-act="center" tabindex="-1">中心へ</button>
+    </div>
+    <div class="radial-hint">🖱️ ドラッグで銀河移動 ／ ホイール・＋－で拡大縮小（全${HEAVENLY_SKILLS.length}スキル）</div>
+    <div class="radial-canvas">
+      <svg class="radial-lines"></svg>
+      <div class="radial-nodes-layer"></div>
+    </div>
+  `;
 
-  containerEl.innerHTML = `<svg class="radial-lines">${linesSvg}</svg>${nodesHtml}`;
-  containerEl.querySelectorAll('.radial-node').forEach(node => {
-    node.onclick = () => {
-      const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
-      if (!sk) return;
+  const canvas = containerEl.querySelector('.radial-canvas');
+  const svgEl = containerEl.querySelector('.radial-lines');
+  const nodesLayer = containerEl.querySelector('.radial-nodes-layer');
+  const counterEl = containerEl.querySelector('#tree-counter');
+
+  const centerMap = () => {
+    const rect = containerEl.getBoundingClientRect();
+    const vw = rect.width || 560;
+    const vh = rect.height || 480;
+    panX = vw / 2 - 2200 * scale;
+    panY = vh / 2 - 2200 * scale;
+    renderVisible();
+  };
+
+  // 画面内に見えている範囲の星座ラインとスキルノードだけを描画（301個でも60fps動作）
+  const renderVisible = () => {
+    canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    counterEl.textContent = `習得: ${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}`;
+
+    const rect = containerEl.getBoundingClientRect();
+    const vw = rect.width || 600;
+    const vh = rect.height || 500;
+    const pad = 260;
+    const minX = (-panX) / scale - pad;
+    const maxX = (-panX + vw) / scale + pad;
+    const minY = (-panY) / scale - pad;
+    const maxY = (-panY + vh) / scale + pad;
+
+    const visibleSkills = HEAVENLY_SKILLS.filter(s => s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY);
+    const visIds = new Set(visibleSkills.map(s => s.id));
+
+    const linesHtml = HEAVENLY_SKILLS.filter(s => s.req).map(sk => {
+      const parent = HEAVENLY_SKILLS.find(p => p.id === sk.req);
+      if (!parent) return '';
+      if (!visIds.has(sk.id) && !visIds.has(parent.id)) return '';
+      const active = hasH(parent.id);
+      const bought = hasH(sk.id);
+      const color = bought ? '#ffd54f' : active ? '#4fc3f7' : '#263238';
+      const dash = active ? '' : 'stroke-dasharray="6 6"';
+      return `<line x1="${parent.x}" y1="${parent.y}" x2="${sk.x}" y2="${sk.y}" stroke="${color}" stroke-width="${bought ? 3.5 : 2}" ${dash} />`;
+    }).join('');
+    svgEl.innerHTML = linesHtml;
+
+    nodesLayer.innerHTML = visibleSkills.map(sk => {
       const bought = hasH(sk.id);
       const unlocked = !sk.req || hasH(sk.req);
-      if (bought || !unlocked) return;
-      if (state.chips < sk.cost) return toast('ヘブンリーチップスが足りません！');
-      state.chips -= sk.cost;
-      state.heavenlyBought.push(sk.id);
-      saveGame();
-      toast(`天界スキル「${sk.name}」を習得！`);
-      if (typeof onUpdate === 'function') onUpdate();
+      const cls = bought ? 'bought' : unlocked ? '' : 'locked';
+      return `
+        <div class="radial-node ${cls}" data-id="${sk.id}" style="left:${sk.x}px;top:${sk.y}px;" title="${sk.desc}">
+          <div class="radial-node-icon">${getArtSVG(sk.art || 'star')}</div>
+          <b style="color:${bought ? '#ffd54f' : '#fff'};">${sk.name}</b><br>
+          <span style="color:#81d4fa;font-weight:bold;">${bought ? '習得済' : fmt(sk.cost) + ' チップ'}</span>
+          <p style="margin-top:2px;font-size:0.6rem;color:#cfd8dc;line-height:1.2;">${sk.desc}</p>
+        </div>
+      `;
+    }).join('');
+
+    nodesLayer.querySelectorAll('.radial-node').forEach(node => {
+      node.onclick = (e) => {
+        e.stopPropagation();
+        const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
+        if (!sk) return;
+        const bought = hasH(sk.id);
+        const unlocked = !sk.req || hasH(sk.req);
+        if (bought || !unlocked) return;
+        if (state.chips < sk.cost) return toast('ヘブンリーチップスが足りません！');
+        state.chips -= sk.cost;
+        state.heavenlyBought.push(sk.id);
+        saveGame();
+        toast(`天界スキル「${sk.name}」を習得！`);
+        renderVisible();
+        if (typeof onSkillBought === 'function') onSkillBought();
+      };
+    });
+  };
+
+  containerEl.onpointerdown = (e) => {
+    if (e.target.closest('.radial-node') || e.target.closest('.radial-controls')) return;
+    isDragging = true;
+    startX = e.clientX - panX;
+    startY = e.clientY - panY;
+    containerEl.setPointerCapture(e.pointerId);
+  };
+  containerEl.onpointermove = (e) => {
+    if (!isDragging) return;
+    panX = e.clientX - startX;
+    panY = e.clientY - startY;
+    renderVisible();
+  };
+  containerEl.onpointerup = () => { isDragging = false; };
+
+  containerEl.onwheel = (e) => {
+    e.preventDefault();
+    const prevScale = scale;
+    scale = Math.min(1.3, Math.max(0.28, scale * (e.deltaY < 0 ? 1.12 : 0.88)));
+    const rect = containerEl.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    panX = mx - (mx - panX) * (scale / prevScale);
+    panY = my - (my - panY) * (scale / prevScale);
+    renderVisible();
+  };
+
+  containerEl.querySelectorAll('.radial-ctrl-btn').forEach(b => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const act = b.dataset.act;
+      if (act === 'center') { scale = 0.68; centerMap(); return; }
+      const rect = containerEl.getBoundingClientRect();
+      const cx = (rect.width || 560) / 2;
+      const cy = (rect.height || 480) / 2;
+      const prevScale = scale;
+      scale = act === 'in' ? Math.min(1.3, scale * 1.2) : Math.max(0.28, scale * 0.82);
+      panX = cx - (cx - panX) * (scale / prevScale);
+      panY = cy - (cy - panY) * (scale / prevScale);
+      renderVisible();
     };
   });
+
+  requestAnimationFrame(centerMap);
 }
 
 function renderAllViews() {
@@ -162,6 +290,7 @@ function renderAllViews() {
 
   const gGrid = document.getElementById('garden-grid'); gGrid.innerHTML = '';
   const hasFarm = getBldCount(state, 'farm') > 0;
+  const hb = getHeavenlyBonuses();
   state.garden.forEach((plot, i) => {
     const cell = document.createElement('div'); cell.className = 'plot-cell';
     if (!hasFarm) { cell.innerHTML = '<span style="font-size:0.7rem;">農場が必要</span>'; }
@@ -177,7 +306,7 @@ function renderAllViews() {
       const ready = plot.sec <= 0;
       cell.innerHTML = `<div style="width:26px;height:26px;">${getArtSVG(seed.art || 'farm')}</div><span>${ready ? '収穫！' : plot.sec + '秒'}</span>`;
       if (ready) cell.onclick = () => {
-        const rew = Math.max(seed.cost * 2, getTotalCpS() * seed.rewardMult);
+        const rew = Math.max(seed.cost * 2, getTotalCpS() * seed.rewardMult * (1 + hb.bld_farm * 0.5));
         state.cookies += rew; state.totalCookies += rew; state.garden[i] = null;
         if (seed.id === 'clover') {
           cpsMult = 7; buffSec = 40;
@@ -190,18 +319,20 @@ function renderAllViews() {
     gGrid.appendChild(cell);
   });
 
-  renderRadialTree(document.getElementById('heavenly-tree'), () => {
-    renderAllViews();
-    updateUI();
-  });
+  if (!document.getElementById('view-legacy').classList.contains('hidden')) {
+    mountCosmicTree(document.getElementById('heavenly-tree'), () => updateUI());
+  }
 }
 
 function renderStore() {
   const upGrid = document.getElementById('upgrade-grid'); upGrid.innerHTML = '';
+  const totalBlds = state.blds.reduce((acc, b) => acc + b.count, 0);
+
   UPGRADES.forEach(u => {
     if (state.boughtUps.includes(u.id)) return;
     if (u.id === 'u_apoc2' && !state.boughtUps.includes('u_apoc1')) return;
     if (u.id === 'u_pledge' && !isApocalypse()) return;
+    if (u.target === 'global' && u.id !== 'u_pledge' && totalBlds < u.req) return;
     if (u.target !== 'global' && getBldCount(state, u.target) < u.req) return;
     const tile = document.createElement('div');
     tile.className = 'up-tile'; tile.id = `up-${u.id}`;
@@ -242,7 +373,7 @@ function checkAchievements() {
   });
   if (added || !document.getElementById('ach-grid').innerHTML) {
     const pct = Math.round((state.unlockedAchs.length / ACHIEVEMENTS.length) * 100);
-    document.getElementById('ach-count').textContent = state.unlockedAchs.length;
+    document.getElementById('ach-count').textContent = `${state.unlockedAchs.length}/${ACHIEVEMENTS.length}`;
     document.getElementById('milk-pct').textContent = pct;
     document.getElementById('milk-wave').style.height = `${15 + pct * 0.75}%`;
     const mType = pct >= 80 ? 'ストロベリーミルク' : pct >= 50 ? 'チョコミルク' : pct >= 25 ? 'バニラミルク' : 'プレーンミルク';
@@ -258,6 +389,7 @@ function checkAchievements() {
 function updateUI() {
   const cps = getTotalCpS();
   const apoc = isApocalypse();
+  const hb = getHeavenlyBonuses();
   document.getElementById('left-panel').classList.toggle('apocalypse', apoc);
   document.getElementById('grandma-alert').classList.toggle('hidden', !apoc);
   document.getElementById('wrinkler-note').textContent = state.wrinklers.length > 0 ? `(リンクラー ${state.wrinklers.length}匹が吸収中)` : '';
@@ -279,10 +411,10 @@ function updateUI() {
   document.getElementById('heavenly-chips').textContent = fmt(state.chips);
   document.getElementById('avail-chips').textContent = fmt(state.chips);
   document.getElementById('cur-prestige').textContent = fmt(state.prestige);
-  document.getElementById('cur-pbonus').textContent = fmt(state.prestige * 10 + (hasH('h_legacy') ? 25 : 0));
+  document.getElementById('cur-pbonus').textContent = fmt(Math.round(state.prestige * 10 + hb.cps * 100));
   document.getElementById('gain-prestige').textContent = `+${fmt(gain)}`;
 
-  document.getElementById('stats-box').innerHTML = `所持クッキー: <b>${fmt(state.cookies)}</b> ｜ 累計クッキー: <b>${fmt(state.totalCookies)}</b><br>クリック生産力: <b>${fmt(getClickPower())}</b> ｜ クリック数: <b>${fmt(state.clicks)}</b>回`;
+  document.getElementById('stats-box').innerHTML = `所持クッキー: <b>${fmt(state.cookies)}</b> ｜ 累計クッキー: <b>${fmt(state.totalCookies)}</b><br>クリック生産力: <b>${fmt(getClickPower())}</b> ｜ 習得天界スキル: <b>${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}</b>`;
 
   UPGRADES.forEach(u => {
     const el = document.getElementById(`up-${u.id}`);
@@ -344,36 +476,37 @@ document.getElementById('feed-dragon-btn').onclick = () => {
   }
 };
 
-// 昇天フルスクリーン宇宙空間の放射状スキルツリー
 function openCosmicAscension() {
   const overlay = document.createElement('div');
   overlay.className = 'ascend-overlay';
-  const renderCosmic = () => {
-    overlay.innerHTML = `
-      <div class="ascend-header">
-        <h2>🌌 天界のベーカリーへ昇天</h2>
-        <div class="ascend-chips">所持ヘブンリーチップス: ${fmt(state.chips)} 枚 ｜ 名声レベル: ${fmt(state.prestige)} (+${fmt(state.prestige * 10 + (hasH('h_legacy') ? 25 : 0))}%)</div>
-      </div>
-      <div id="cosmic-radial-map" class="radial-cosmic-stage" style="max-width:680px;height:520px;width:96%;"></div>
-      <button class="reincarnate-btn" id="reincarnate-go" tabindex="-1">✨ 生まれ変わる（Reincarnate）</button>
-    `;
-    renderRadialTree(overlay.querySelector('#cosmic-radial-map'), renderCosmic);
-    overlay.querySelector('#reincarnate-go').onclick = () => {
-      overlay.remove();
-      saveGame(); renderStore(); renderAllViews(); updateUI();
-      toast('天界の力を宿して新たに転生しました！');
-    };
-  };
-  renderCosmic();
+  const hb = getHeavenlyBonuses();
+  overlay.innerHTML = `
+    <div class="ascend-header">
+      <h2>🌌 天界のベーカリーへ昇天（全${HEAVENLY_SKILLS.length}星座スキル）</h2>
+      <div class="ascend-chips" id="asc-chips-bar">所持ヘブンリーチップス: ${fmt(state.chips)} 枚 ｜ 名声レベル: ${fmt(state.prestige)} (+${fmt(Math.round(state.prestige * 10 + hb.cps * 100))}%)</div>
+    </div>
+    <div id="cosmic-radial-map" style="flex:1;width:96%;max-width:1100px;"></div>
+    <button class="reincarnate-btn" id="reincarnate-go" tabindex="-1">✨ 生まれ変わる（Reincarnate）</button>
+  `;
   document.body.appendChild(overlay);
+  mountCosmicTree(overlay.querySelector('#cosmic-radial-map'), () => {
+    const nb = getHeavenlyBonuses();
+    overlay.querySelector('#asc-chips-bar').textContent = `所持ヘブンリーチップス: ${fmt(state.chips)} 枚 ｜ 名声レベル: ${fmt(state.prestige)} (+${fmt(Math.round(state.prestige * 10 + nb.cps * 100))}%)`;
+  });
+  overlay.querySelector('#reincarnate-go').onclick = () => {
+    overlay.remove();
+    saveGame(); renderStore(); renderAllViews(); updateUI();
+    toast('天界の力を宿して新たに転生しました！');
+  };
 }
 
 document.getElementById('ascend-btn').onclick = () => {
   const gain = state.totalCookies < 1000000 ? 0 : Math.max(0, Math.floor(Math.cbrt(state.totalCookies / 1000000)) - state.prestige);
   if (gain <= 0) return toast('昇天には累計100万クッキー以上が必要です！');
-  if (!confirm(`昇天してヘブンリーチップス +${gain}枚 を獲得し、天界の星座ツリーへ進みますか？`)) return;
+  if (!confirm(`昇天してヘブンリーチップス +${gain}枚 を獲得し、全${HEAVENLY_SKILLS.length}星座の宇宙ツリーへ進みますか？`)) return;
   state.prestige += gain; state.chips += gain;
-  state.cookies = hasH('h_legacy') ? 1000 : 0;
+  const hb = getHeavenlyBonuses();
+  state.cookies = hasH('h_legacy') ? Math.floor(1000 * (1 + hb.cps * 10)) : 0;
   state.boughtUps = []; state.wrinklers = [];
   state.blds.forEach(b => b.count = 0);
   saveGame(); openCosmicAscension();
@@ -433,7 +566,8 @@ setInterval(() => {
 }, 100);
 
 setInterval(() => {
-  state.sugarSec -= hasH('h_sugar') ? 2 : 1;
+  const hb = getHeavenlyBonuses();
+  state.sugarSec -= (1 + Math.floor(hb.sugar));
   if (state.sugarSec <= 0) { state.sugarLumps++; state.sugarSec = 60; toast('砂糖玉が熟して収穫しました！'); renderAllViews(); }
 
   let gChanged = false;
@@ -449,7 +583,7 @@ setInterval(() => {
     if (buffSec <= 0) { cpsMult = 1; clickMult = 1; document.getElementById('buff-bar').classList.add('hidden'); }
   }
 
-  const gRate = hasH('h_golden') ? 0.08 : 0.04;
+  const gRate = 0.04 * (1 + hb.golden);
   if (Math.random() < gRate && !document.querySelector('.golden-cookie')) {
     const gc = document.createElement('div'); gc.className = 'golden-cookie'; gc.innerHTML = getCookieSVG(true);
     gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
@@ -457,7 +591,7 @@ setInterval(() => {
     gc.onclick = (e) => {
       if (!e.isTrusted || e.detail === 0) return;
       gc.remove(); state.goldenClicks++; checkAchievements();
-      const durMult = hasH('h_golden') ? 1.3 : 1;
+      const durMult = 1 + hb.golden;
       const r = Math.random();
       if (r < 0.45) {
         cpsMult = 7; buffSec = Math.floor(77 * durMult);
@@ -470,7 +604,7 @@ setInterval(() => {
         document.getElementById('buff-bar').classList.remove('hidden');
         toast(`クリックフレンジー！${buffSec}秒間クリック777倍！`);
       } else {
-        const bonus = Math.max(150, getTotalCpS() * 900);
+        const bonus = Math.max(150, getTotalCpS() * 900 * (1 + hb.golden * 0.5));
         state.cookies += bonus; state.totalCookies += bonus;
         toast(`ラッキー！+${fmt(bonus)} クッキー獲得！`);
       }
@@ -486,7 +620,6 @@ setInterval(() => {
   saveGame();
 }, 4000);
 
-// Tab + Enter / Space キーによる連打チートを完全禁止
 document.querySelectorAll('button').forEach(b => b.tabIndex = -1);
 window.addEventListener('keydown', e => {
   if (['Tab', 'Enter', ' '].includes(e.key) && document.activeElement?.tagName !== 'INPUT') {
