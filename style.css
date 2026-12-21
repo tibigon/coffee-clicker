@@ -92,7 +92,7 @@ body {
   border-top: 4px solid rgba(255,255,255,0.95); transition: height 0.5s ease, background 0.6s;
 }
 
-/* 中央カラム：木目枠・ニュースティッカー・ギャラリー・農園・スキルツリー */
+/* 中央カラム */
 .cc-center {
   flex: 1; display: flex; flex-direction: column;
   background: radial-gradient(circle at center, #261911, #140c07);
@@ -103,8 +103,8 @@ body {
   padding: 6px; gap: 5px; flex-wrap: wrap; align-items: center; z-index: 20;
 }
 .nav-tab {
-  padding: 5px 9px; background: #3e2716; border: 1.5px solid #795548; color: #ffe0b2;
-  border-radius: 6px; font-size: 0.74rem; font-weight: bold; cursor: pointer; white-space: nowrap;
+  padding: 5px 8px; background: #3e2716; border: 1.5px solid #795548; color: #ffe0b2;
+  border-radius: 6px; font-size: 0.72rem; font-weight: bold; cursor: pointer; white-space: nowrap;
 }
 .nav-tab.active { background: #6d4c41; border-color: #ffd54f; color: #fff; }
 .nav-tab.danger { color: #ff8a80; margin-left: auto; }
@@ -136,12 +136,12 @@ body {
 .show-icons { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; align-items: center; }
 
 /* 農園＆ドラゴン */
-.sub-card { background: rgba(0,0,0,0.45); border: 1.5px solid #5c3a1e; border-radius: 10px; padding: 12px; }
-.sub-card h3 { font-size: 0.95rem; color: #ffd54f; margin-bottom: 4px; }
+.sub-card { background: rgba(0,0,0,0.48); border: 1.5px solid #5c3a1e; border-radius: 10px; padding: 12px; }
+.sub-card h3 { font-size: 0.94rem; color: #ffd54f; margin-bottom: 4px; }
 .seed-bar { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
 .seed-btn {
   padding: 5px 10px; background: #2e4a22; border: 1.5px solid #81c784; color: #fff;
-  border-radius: 6px; font-size: 0.75rem; cursor: pointer;
+  border-radius: 6px; font-size: 0.74rem; cursor: pointer;
 }
 .seed-btn.active { background: #66bb6a; color: #1b2e13; font-weight: bold; }
 .garden-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 340px; }
@@ -151,6 +151,52 @@ body {
   cursor: pointer; gap: 2px;
 }
 .plot-cell span { font-size: 0.66rem; color: #ffe0b2; font-weight: bold; }
+
+/* 新やりこみUI：魔導書グリモア・パンテオン神殿・クッキーダンジョン・季節イベント */
+.mp-bar-bg {
+  width: 100%; height: 12px; background: #1a0b2e; border: 1.5px solid #ab47bc;
+  border-radius: 8px; overflow: hidden; margin: 6px 0 10px;
+}
+.mp-bar-fill {
+  height: 100%; width: 100%; background: linear-gradient(90deg, #7b1fa2, #e040fb);
+  transition: width 0.3s;
+}
+.spell-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+.spell-card {
+  background: #1f1035; border: 1.5px solid #9c27b0; border-radius: 8px; padding: 8px;
+  cursor: pointer; font-size: 0.72rem; transition: transform 0.1s, border-color 0.2s;
+}
+.spell-card:hover:not(.locked) { border-color: #ffd54f; transform: translateY(-2px); }
+.spell-card.locked { opacity: 0.45; cursor: not-allowed; }
+
+.pantheon-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.p-slot {
+  background: #1b130d; border: 2px dashed #8d6e63; border-radius: 8px; padding: 8px;
+  text-align: center; font-size: 0.72rem; min-height: 76px; cursor: pointer;
+}
+.p-slot.diamond { border-color: #4fc3f7; border-style: solid; }
+.p-slot.ruby { border-color: #ff5252; border-style: solid; }
+.p-slot.jade { border-color: #66bb6a; border-style: solid; }
+.pantheon-gods { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px; }
+.god-card {
+  background: #2c1a0e; border: 1.5px solid #795548; border-radius: 7px; padding: 6px;
+  font-size: 0.7rem; cursor: pointer;
+}
+.god-card.equipped { border-color: #ffd54f; background: #422915; }
+.god-card.selected { border-color: #4fc3f7; box-shadow: 0 0 8px #4fc3f7; }
+
+.dungeon-battle {
+  background: #120906; border: 1.5px solid #6d4c41; border-radius: 8px; padding: 10px;
+  margin-top: 6px; font-size: 0.78rem;
+}
+.hp-bar-bg { width: 100%; height: 10px; background: #2b0b0b; border: 1px solid #ff5252; border-radius: 6px; overflow: hidden; margin: 4px 0; }
+.hp-bar-fill { height: 100%; background: linear-gradient(90deg, #d32f2f, #ff7043); transition: width 0.2s; }
+.relic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-top: 6px; }
+.relic-card {
+  background: #1c140e; border: 1.5px solid #5c3a1e; border-radius: 6px; padding: 6px; font-size: 0.68rem;
+}
+.relic-card.owned { border-color: #ffd54f; background: #362413; }
+.relic-card.locked { opacity: 0.4; }
 
 /* 統計・実績 */
 .stats-panel { background: rgba(0,0,0,0.45); border: 1.5px solid #5c3a1e; border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.7; margin-bottom: 10px; }
