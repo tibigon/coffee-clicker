@@ -1,4 +1,4 @@
-// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（管理者機能大幅強化・完全版）
+// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（検索修正＆管理者機能大幅強化・完全版）
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
   const NPOINT_URL = 'https://npoint.io';
@@ -28,13 +28,11 @@
   let searchQuery = '';
   let selectedTargetId = null;
 
-  // BAN画面
   const banScreen = document.createElement('div');
   banScreen.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(20,0,0,0.97);color:#ff5252;z-index:99999;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;';
   banScreen.innerHTML = '<h1>🚫 ACCESS BANNED</h1><p style="color:#fff;margin:12px 0;">管理者によりアクセス禁止（BAN）処分を受けました。</p>';
   document.body.appendChild(banScreen);
 
-  // ナビバーのオンライン／管理者ボタン
   const btn = document.createElement('button');
   btn.className = 'nav-tab';
   btn.textContent = isAdmin ? '🛠️ 管理者' : '🌐 オンライン';
@@ -44,7 +42,6 @@
   if (topNav) topNav.insertBefore(btn, document.getElementById('save-btn'));
   else document.body.appendChild(btn);
 
-  // モーダル本体
   const modal = document.createElement('div');
   modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;justify-content:center;align-items:center;';
   modal.innerHTML = `
@@ -61,14 +58,15 @@
         </div>
       </div>
 
-      <!-- プレイヤー名変更＆検索バー -->
       <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;">
-        <input id="my-name-in" value="${myName}" style="padding:5px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
+        <input id="my-name-in" type="text" value="${myName}" style="padding:5px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
         <button id="my-name-save" tabindex="-1" style="padding:5px 10px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
-        <input id="player-search" placeholder="🔍 プレイヤー名検索..." style="margin-left:auto;padding:5px 8px;background:#120a05;color:#fff;border:1px solid #6d4c41;border-radius:5px;font-size:0.75rem;width:160px;">
+        <div style="margin-left:auto;display:flex;gap:4px;align-items:center;">
+          <input id="player-search" type="text" placeholder="🔍 プレイヤー名・ID検索..." style="padding:5px 8px;background:#120a05;color:#fff;border:1px solid #6d4c41;border-radius:5px;font-size:0.75rem;width:175px;">
+          <button id="search-clear-btn" tabindex="-1" style="padding:5px 8px;background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;border-radius:5px;cursor:pointer;font-size:0.72rem;">クリア</button>
+        </div>
       </div>
 
-      <!-- 管理者専用：2段構成コントロールパネル -->
       <div id="admin-panel-box" style="display:none;flex-direction:column;gap:8px;background:#140b06;border:1.5px solid #ffd54f;border-radius:10px;padding:10px;margin-bottom:8px;">
         <div style="font-size:0.75rem;color:#ffd54f;font-weight:bold;">⚡ 自分用デバッグ強化（ワンクリック即時適用）</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
@@ -89,22 +87,23 @@
           <button class="adm-global" data-ev="mega_fever" tabindex="-1">🔥 全員77倍フィーバー(60秒)</button>
           <button class="adm-global" data-ev="server_gift" tabindex="-1">🎁 全員にギフト(+1兆＆砂糖20)</button>
           <div style="display:flex;gap:4px;flex:1;min-width:210px;">
-            <input id="bc-input" placeholder="全プレイヤーへ緊急アナウンス..." style="flex:1;padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #4fc3f7;border-radius:5px;font-size:0.74rem;">
+            <input id="bc-input" type="text" placeholder="全プレイヤーへ緊急アナウンス..." style="flex:1;padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #4fc3f7;border-radius:5px;font-size:0.74rem;">
             <button id="bc-send-btn" tabindex="-1" style="padding:4px 10px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">全体送信</button>
           </div>
         </div>
       </div>
 
-      <!-- プレイヤー一覧 -->
       <div id="player-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;"></div>
-
-      <!-- 選択プレイヤー詳細＆遠隔操作パネル -->
       <div id="player-detail" style="margin-top:8px;padding:10px;background:#120a05;border:1.5px solid #4fc3f7;border-radius:8px;font-size:0.78rem;display:none;"></div>
     </div>
   `;
   document.body.appendChild(modal);
 
-  // ボタンスタイル統一
+  modal.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('click', e => { e.stopPropagation(); inp.focus(); });
+    inp.addEventListener('keydown', e => { e.stopPropagation(); });
+  });
+
   modal.querySelectorAll('.adm-self').forEach(b => {
     b.style.cssText = 'padding:4px 8px;background:#3e2716;color:#ffd54f;border:1px solid #ffd54f;border-radius:5px;cursor:pointer;font-size:0.71rem;font-weight:bold;';
     b.onclick = () => runSelfCheat(b.dataset.act);
@@ -114,7 +113,6 @@
     b.onclick = () => triggerGlobalEvent(b.dataset.ev);
   });
 
-  // 自分用デバッグ強化の実行
   function runSelfCheat(act) {
     if (isAdmin !== true) return;
     if (act === 'cookies_1e16') {
@@ -160,7 +158,6 @@
     if (typeof updateUI === 'function') updateUI();
   }
 
-  // サーバー全体イベント発行
   async function triggerGlobalEvent(evType) {
     if (isAdmin !== true) return;
     const evId = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
@@ -170,7 +167,6 @@
     toast('🌍 全オンラインプレイヤーへ全体イベントを発信しました！');
   }
 
-  // 受信した全体イベントを自分の画面に適用
   function applyGlobalEvent(ev) {
     if (!ev || !ev.id || ev.id === lastHandledEventId) return;
     if (Date.now() - (ev.ts || 0) > 30000) return;
@@ -193,7 +189,6 @@
     if (typeof updateUI === 'function') updateUI();
   }
 
-  // 全体アナウンス送信
   document.getElementById('bc-send-btn').onclick = async () => {
     if (isAdmin !== true) return;
     const msg = document.getElementById('bc-input').value.trim();
@@ -216,7 +211,6 @@
     toast(`📢 管理者放送: ${bc.msg}`);
   }
 
-  // オーナー認証・解除
   document.getElementById('email-auth-btn').onclick = async () => {
     const mail = prompt('管理者メールアドレスを入力してください:');
     if (!mail) return;
@@ -248,8 +242,17 @@
     }
   };
 
-  document.getElementById('player-search').oninput = (e) => {
-    searchQuery = e.target.value.trim().toLowerCase();
+  const searchInput = document.getElementById('player-search');
+  const updateSearch = () => {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    renderPanel();
+  };
+  searchInput.addEventListener('input', updateSearch);
+  searchInput.addEventListener('keyup', updateSearch);
+  searchInput.addEventListener('change', updateSearch);
+  document.getElementById('search-clear-btn').onclick = () => {
+    searchInput.value = '';
+    searchQuery = '';
     renderPanel();
   };
 
@@ -283,6 +286,10 @@
       .filter(p => !searchQuery || (p.name || '').toLowerCase().includes(searchQuery) || (p.id || '').toLowerCase().includes(searchQuery))
       .sort((a, b) => (b.cookies || 0) - (a.cookies || 0));
 
+    if (list.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center;color:#bcaaa4;padding:18px;font-size:0.82rem;">「${searchQuery}」に一致するプレイヤーが見つかりません</div>`;
+    }
+
     list.forEach((p, idx) => {
       const isOnline = (now - (p.ts || 0)) < 15000;
       const isSelected = selectedTargetId === p.id;
@@ -299,7 +306,7 @@
 
       row.innerHTML = `
         <div style="min-width:0;">
-          <b>#${idx + 1} ${p.name}</b>
+          <b>#${idx + 1} ${p.name}</b> <span style="color:#9e9e9e;font-size:0.68rem;">[${p.id}]</span>
           ${p.admin ? '<span style="background:#ffd54f;color:#000;font-size:0.65rem;padding:1px 5px;border-radius:4px;font-weight:bold;margin-left:3px;">ADMIN</span>' : ''}
           ${p.id === MY_ID ? '<span style="color:#4fc3f7;font-size:0.72rem;">(あなた)</span>' : ''}
           <span style="font-size:0.71rem;color:${p.banned ? '#ff5252' : isOnline ? '#a5d6a7' : '#9e9e9e'};">
@@ -355,9 +362,13 @@
         <button id="force-ascend-btn" tabindex="-1" style="padding:4px 9px;background:#4a1414;color:#ff8a80;border:1px solid #ff5252;border-radius:4px;cursor:pointer;font-size:0.72rem;">強制転生リセット</button>
       </div>
     `;
+    const setVInput = det.querySelector('#set-v');
+    setVInput.addEventListener('click', e => { e.stopPropagation(); setVInput.focus(); });
+    setVInput.addEventListener('keydown', e => { e.stopPropagation(); });
+
     det.querySelector('#det-close').onclick = () => { selectedTargetId = null; det.style.display = 'none'; renderPanel(); };
     det.querySelector('#set-go').onclick = async () => {
-      const val = Number(det.querySelector('#set-v').value);
+      const val = Number(setVInput.value);
       if (isNaN(val) || val < 0) return;
       if (db.players[p.id]) db.players[p.id].forceCookies = val;
       await saveDB(); renderPanel(); toast(`✏️ 「${p.name}」のクッキー数を ${fmt(val)} に書き換えました`);
@@ -453,7 +464,8 @@
 
       await saveDB();
       btn.textContent = isAdmin ? '🛠️ 管理者' : '🌐 オンライン';
-      if (modal.style.display === 'flex') renderPanel();
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      if (modal.style.display === 'flex' && activeTag !== 'INPUT') renderPanel();
     } catch (e) {}
     isSyncing = false;
   }
