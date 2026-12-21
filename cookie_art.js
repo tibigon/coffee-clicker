@@ -48,7 +48,9 @@ function getArtSVG(id) {
     star: `<svg viewBox="0 0 64 64"><polygon points="32,4 39,23 59,23 43,35 49,55 32,43 15,55 21,35 5,23 25,23" fill="#ffd54f" stroke="#ff6f00" stroke-width="2.5"/></svg>`,
     clover: `<svg viewBox="0 0 64 64"><circle cx="24" cy="24" r="10" fill="#66bb6a" stroke="#1b5e20" stroke-width="2"/><circle cx="40" cy="24" r="10" fill="#66bb6a" stroke="#1b5e20" stroke-width="2"/><circle cx="24" cy="40" r="10" fill="#66bb6a" stroke="#1b5e20" stroke-width="2"/><circle cx="40" cy="40" r="10" fill="#ffd54f" stroke="#f57f17" stroke-width="2"/><path d="M32 42 Q34 56 26 60" stroke="#2e7d32" stroke-width="3" fill="none"/></svg>`,
     dragon: `<svg viewBox="0 0 64 64"><path d="M16 44 Q12 20 32 14 Q48 18 46 38 L54 32 L48 48 L18 50 Z" fill="#ff7043" stroke="#bf360c" stroke-width="2.5"/><polygon points="26,16 22,6 32,14" fill="#ffd54f"/><polygon points="38,16 42,6 32,14" fill="#ffd54f"/><circle cx="38" cy="26" r="3" fill="#fff"/></svg>`,
-    sugar: `<svg viewBox="0 0 64 64"><polygon points="32,8 52,20 52,44 32,56 12,44 12,20" fill="#e1f5fe" stroke="#0288d1" stroke-width="2.5"/><polyline points="12,20 32,32 52,20" fill="none" stroke="#4fc3f7" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="56" stroke="#4fc3f7" stroke-width="2"/></svg>`
+    sugar: `<svg viewBox="0 0 64 64"><polygon points="32,8 52,20 52,44 32,56 12,44 12,20" fill="#e1f5fe" stroke="#0288d1" stroke-width="2.5"/><polyline points="12,20 32,32 52,20" fill="none" stroke="#4fc3f7" stroke-width="2"/><line x1="32" y1="32" x2="32" y2="56" stroke="#4fc3f7" stroke-width="2"/></svg>`,
+    sword: `<svg viewBox="0 0 64 64"><polygon points="48,10 54,16 26,44 20,38" fill="#eceff1" stroke="#37474f" stroke-width="2"/><line x1="16" y1="34" x2="30" y2="48" stroke="#ffd54f" stroke-width="4"/><line x1="12" y1="52" x2="22" y2="42" stroke="#8d6e63" stroke-width="4"/></svg>`,
+    relic: `<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="16" fill="#ffd54f" stroke="#ff6f00" stroke-width="3"/><polygon points="32,12 38,24 26,24" fill="#4fc3f7"/><circle cx="32" cy="34" r="6" fill="#fff"/></svg>`
   };
   return arts[id] || arts.cursor;
 }
@@ -61,8 +63,8 @@ const BUILDINGS = [
   { id: 'mine', name: '鉱山', baseCost: 12000, baseCps: 47, count: 0, lv: 1, desc: 'チョコチップと砂糖の鉱脈を採掘します。' },
   { id: 'factory', name: '工場', baseCost: 130000, baseCps: 260, count: 0, lv: 1, desc: '巨大ラインで大量生産します。' },
   { id: 'bank', name: '銀行', baseCost: 1400000, baseCps: 1400, count: 0, lv: 1, desc: 'クッキーの利子でクッキーを増やします。' },
-  { id: 'temple', name: '神殿', baseCost: 20000000, baseCps: 7800, count: 0, lv: 1, desc: '古代のチョコ神の祝福を受けます。' },
-  { id: 'wizard', name: '魔法使いの塔', baseCost: 330000000, baseCps: 44000, count: 0, lv: 1, desc: '魔法の呪文でクッキーを召喚します。' },
+  { id: 'temple', name: '神殿', baseCost: 20000000, baseCps: 7800, count: 0, lv: 1, desc: '古代のチョコ神の祝福を受けます（パンテオン解放）。' },
+  { id: 'wizard', name: '魔法使いの塔', baseCost: 330000000, baseCps: 44000, count: 0, lv: 1, desc: '魔法の呪文でクッキーを召喚します（魔導書解放）。' },
   { id: 'ship', name: '宇宙船', baseCost: 5100000000, baseCps: 260000, count: 0, lv: 1, desc: 'クッキー惑星から新鮮なクッキーを輸送。' },
   { id: 'alchemy', name: '錬金術ラボ', baseCost: 75000000000, baseCps: 1600000, count: 0, lv: 1, desc: '黄金をクッキーへと錬成します。' },
   { id: 'portal', name: 'ポータル', baseCost: 1000000000000, baseCps: 10000000, count: 0, lv: 1, desc: '異次元のクッキーバースへの扉を開きます。' },
@@ -74,7 +76,8 @@ const BUILDINGS = [
   { id: 'jsconsole', name: 'JavaScriptコンソール', baseCost: 7100000000000000000, baseCps: 1100000000000, count: 0, lv: 1, desc: 'ゲームのソースコード自体を書き換えてクッキーを創造。' },
   { id: 'idleverse', name: 'アイドルバース', baseCost: 120000000000000000000, baseCps: 8300000000000, count: 0, lv: 1, desc: '無数の並行宇宙を丸ごとクッキーへと変換する究極機関。' }
 ];
-// 4. 全18施設×6段階＋特殊研究・全体強化（合計120種以上のアップグレード）
+
+// 4. 全18施設×6段階＋特殊研究・全体強化（合計120種以上）
 const UPGRADES = (() => {
   const list = [
     { id: 'u_apoc1', name: 'ビンゴセンター＆研究施設', art: 'grandma', cost: 2500000, target: 'grandma', mult: 2, req: 15, desc: 'グランマ効率2倍＆禁断の研究を解放' },
@@ -101,7 +104,6 @@ const UPGRADES = (() => {
     }
   });
 
-  // 全体CpS＆クリック強化クッキーシリーズ（12種）
   const globalCookies = [
     { id: 'u_g_choc', name: 'ダークチョコチップクッキー', cost: 100000, mult: 1.15, req: 10, desc: '全生産力 +15%' },
     { id: 'u_g_white', name: 'ホワイトチョコチップクッキー', cost: 5000000, mult: 1.2, req: 25, desc: '全生産力 +20%' },
@@ -119,13 +121,12 @@ const UPGRADES = (() => {
   return list;
 })();
 
-// 5. 全300スキル・12銀河スパイラルアームの放射状宇宙スキルツリー（4400x4400座標）
+// 5. 全301スキル・12銀河スパイラルアームの放射状宇宙スキルツリー（4400x4400座標）
 const HEAVENLY_SKILLS = (() => {
   const skills = [
     { id: 'h_legacy', name: '天界の遺産', art: 'star', x: 2200, y: 2200, cost: 1, req: null, type: 'cps', val: 0.25, desc: '転生後の全CpS +25% ＆ 初期クッキー1,000枚支給' }
   ];
 
-  // 12系統の銀河ブランチ（各25階層 × 12本 ＝ 300ノード ＋ 中心核1 ＝ 301ノード）
   const branches = [
     { key: 'cps', title: '天界の祝福', art: 'star', type: 'cps', val: 0.15, desc: '全CpSが永続で +15%' },
     { key: 'click', title: '神聖なる指先', art: 'cursor', type: 'click', val: 0.25, desc: 'クリック生産力とカーソル効率 +25%' },
@@ -145,38 +146,92 @@ const HEAVENLY_SKILLS = (() => {
   branches.forEach((br, bIdx) => {
     const baseAngle = (Math.PI * 2 / branches.length) * bIdx;
     let prevId = 'h_legacy';
-
     for (let step = 1; step <= 25; step++) {
       const id = `h_${br.key}_${step}`;
-      // 放射状に広がりつつ美しい銀河スパイラルを描く座標計算
       const radius = 175 + step * 78;
       const spiralTwist = step * 0.055 + (step % 2 === 0 ? 0.035 : -0.035);
       const angle = baseAngle + spiralTwist;
       const x = Math.round(CX + Math.cos(angle) * radius);
       const y = Math.round(CY + Math.sin(angle) * radius);
-
-      // 段階的に上がるチップコスト（1〜数万チップまで幅広く遊べるバランス）
       const cost = Math.max(1, Math.floor(Math.pow(1.42, step) * (1 + (bIdx % 3) * 0.25)));
       const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','Ω'][step - 1];
-
-      skills.push({
-        id,
-        name: `${br.title} ${roman}`,
-        art: br.art,
-        x,
-        y,
-        cost,
-        req: prevId,
-        type: br.type,
-        val: br.val,
-        desc: br.desc
-      });
+      skills.push({ id, name: `${br.title} ${roman}`, art: br.art, x, y, cost, req: prevId, type: br.type, val: br.val, desc: br.desc });
       prevId = id;
     }
   });
-
   return skills;
 })();
+
+// 6. 魔導書グリモア呪文（6種）
+const GRIMOIRE_SPELLS = [
+  { id: 'sp_conjure', name: 'クッキー召喚', mp: 15, desc: '即座に30秒分のCpSクッキーを錬成する' },
+  { id: 'sp_hand', name: '運命の黄金手', mp: 35, desc: 'ゴールデンクッキーを1枚画面に強制召喚する' },
+  { id: 'sp_frenzy', name: 'クリック狂乱術', mp: 50, desc: '15秒間クリック生産力が 150倍 になる' },
+  { id: 'sp_discount', name: '空間圧縮建築', mp: 40, desc: '20秒間すべての施設購入価格が 30% OFF になる' },
+  { id: 'sp_sugar', name: '砂糖結晶加速', mp: 60, desc: '砂糖玉の成長タイマーを一気に 25秒 短縮する' },
+  { id: 'sp_overdrive', name: '次元オーバードライブ', mp: 85, desc: '25秒間すべての生産力（CpS）が 12倍 になる！' }
+];
+
+// 7. パンテオン守護神（8柱）
+const PANTHEON_GODS = [
+  { id: 'g_holo', name: '豊穣神ホロボア', desc: '全CpS大幅上昇（ダイヤ+45% / ルビー+30% / ジェイド+15%）' },
+  { id: 'g_godz', name: '破壊神ゴッツァモク', desc: 'クリック生産力超強化（ダイヤ+150% / ルビー+90% / ジェイド+45%）' },
+  { id: 'g_vomi', name: '幸運神ヴォミラックス', desc: 'ゴールデンクッキー出現率UP（ダイヤ+60% / ルビー+40% / ジェイド+20%）' },
+  { id: 'g_rigi', name: '建築神リギデル', desc: '全施設の購入コスト割引（ダイヤ-15% / ルビー-10% / ジェイド-5%）' },
+  { id: 'g_muri', name: '長老神ムリダル', desc: 'グランマと農場の効率激増（ダイヤ+120% / ルビー+80% / ジェイド+40%）' },
+  { id: 'g_cycl', name: '時間神サイクリウス', desc: '砂糖玉成長＆冒険攻撃力UP（ダイヤ+50% / ルビー+30% / ジェイド+15%）' },
+  { id: 'g_selebr', name: '祝祭神セレブラク', desc: '季節クッキー＆ミルク効果強化（ダイヤ+40% / ルビー+25% / ジェイド+12%）' },
+  { id: 'g_skru', name: '深淵神スクルーイア', desc: 'リンクラー報酬＆レリックドロップ率UP（ダイヤ+80% / ルビー+50% / ジェイド+25%）' }
+];
+
+// 8. クッキーダンジョン・古代レリック（全24種）
+const RELICS = Array.from({ length: 24 }, (_, i) => {
+  const names = [
+    '古代の麺棒', '黄金のチョコチップ', '聖なる泡立て器', '竜の鱗オーブン', '賢者の砂糖結晶', '星屑のバターナイフ',
+    '虚空のクッキー型', '無限の小麦袋', '太陽の天板', '月光のバニラ瓶', '雷鳴のミキサー', '深淵のココア豆',
+    '時空の砂時計', '鳳凰の羽根ブラシ', '魔導師の計量スプーン', '天使のミルクピッチャー', '覇王の王冠クッキー', '銀河のレシピ書',
+    '反物質の塩壺', 'プリズムの糖衣', '運命のサイコロ', 'フラクタルの綿棒', '創世のソースコード', '永遠のアイドルハート'
+  ];
+  return {
+    id: `rel_${i + 1}`,
+    name: names[i],
+    floorReq: (i + 1) * 2,
+    cpsBonus: 0.08 * (i + 1),
+    desc: `全CpSが永続で +${(i + 1) * 8}% 上昇（地下${(i + 1) * 2}階以降でドロップ）`
+  };
+});
+
+// 9. 季節イベント＆限定クッキー（全20種）
+const SEASONS = [
+  { id: 'normal', name: '通常シーズン' },
+  { id: 'halloween', name: '🎃 ハロウィン' },
+  { id: 'christmas', name: '🎄 クリスマス' },
+  { id: 'valentines', name: '💝 バレンタイン' },
+  { id: 'easter', name: '🥚 イースター' }
+];
+
+const SEASON_COOKIES = [
+  { id: 'sc_h1', season: 'halloween', name: 'おばけクッキー', cost: 50000, mult: 1.08 },
+  { id: 'sc_h2', season: 'halloween', name: 'パンプキンパイクッキー', cost: 5000000, mult: 1.1 },
+  { id: 'sc_h3', season: 'halloween', name: 'コウモリチョコビスケット', cost: 500000000, mult: 1.12 },
+  { id: 'sc_h4', season: 'halloween', name: '魔女の秘薬クッキー', cost: 50000000000, mult: 1.15 },
+  { id: 'sc_h5', season: 'halloween', name: '黒猫サブレ', cost: 5000000000000, mult: 1.18 },
+  { id: 'sc_c1', season: 'christmas', name: 'ジンジャーブレッドマン', cost: 50000, mult: 1.08 },
+  { id: 'sc_c2', season: 'christmas', name: '雪の結晶アイシング', cost: 5000000, mult: 1.1 },
+  { id: 'sc_c3', season: 'christmas', name: 'サンタの特製ミルククッキー', cost: 500000000, mult: 1.12 },
+  { id: 'sc_c4', season: 'christmas', name: 'トナカイのココアビスケット', cost: 50000000000, mult: 1.15 },
+  { id: 'sc_c5', season: 'christmas', name: '聖夜のシュトーレンクッキー', cost: 5000000000000, mult: 1.18 },
+  { id: 'sc_v1', season: 'valentines', name: '純愛ハートクッキー', cost: 50000, mult: 1.08 },
+  { id: 'sc_v2', season: 'valentines', name: '生チョコサンドクッキー', cost: 5000000, mult: 1.1 },
+  { id: 'sc_v3', season: 'valentines', name: 'ストロベリーキスビスケット', cost: 500000000, mult: 1.12 },
+  { id: 'sc_v4', season: 'valentines', name: 'キューピッドの矢クッキー', cost: 50000000000, mult: 1.15 },
+  { id: 'sc_v5', season: 'valentines', name: '永遠の誓いマカロン', cost: 5000000000000, mult: 1.18 },
+  { id: 'sc_e1', season: 'easter', name: 'イースターエッグクッキー', cost: 50000, mult: 1.08 },
+  { id: 'sc_e2', season: 'easter', name: 'うさぎの耳ビスケット', cost: 5000000, mult: 1.1 },
+  { id: 'sc_e3', season: 'easter', name: '春風フラワーサブレ', cost: 500000000, mult: 1.12 },
+  { id: 'sc_e4', season: 'easter', name: '黄金の卵タルトクッキー', cost: 50000000000, mult: 1.15 },
+  { id: 'sc_e5', season: 'easter', name: '生命の芽吹きクッキー', cost: 5000000000000, mult: 1.18 }
+];
 
 const SEEDS = [
   { id: 'wheat', name: 'ベーカー小麦', art: 'farm', cost: 500, growSec: 15, rewardMult: 60, desc: '15秒で育ち、60秒分のCpSを収穫' },
@@ -192,32 +247,62 @@ const DRAGON_LEVELS = [
   { lv: 4, name: '創世の宇宙龍バハムート・クッキー', cost: 100000000000000, aura: '「Cosmic Baker」：全CpS 4倍 ＆ クリック力 5倍' }
 ];
 
-const ACHIEVEMENTS = [
-  { id: 'a1', name: '焼きたての一歩', desc: 'クッキーを1枚焼く', check: s => s.totalCookies >= 1 },
-  { id: 'a2', name: '町内の人気店', desc: '累計1,000クッキー', check: s => s.totalCookies >= 1000 },
-  { id: 'a3', name: 'クッキー大富豪', desc: '累計100万クッキー', check: s => s.totalCookies >= 1000000 },
-  { id: 'a4', name: 'クッキー帝国', desc: '累計10億クッキー', check: s => s.totalCookies >= 1000000000 },
-  { id: 'a5', name: '宇宙規模のベーカリー', desc: '累計1兆クッキー', check: s => s.totalCookies >= 1000000000000 },
-  { id: 'a6', name: '連打の達人', desc: '100回クリックする', check: s => s.clicks >= 100 },
-  { id: 'a7', name: '指先の魔術師', desc: '1,000回クリックする', check: s => s.clicks >= 1000 },
-  { id: 'a8', name: 'カーソル軍団', desc: 'カーソル10個所有', check: s => getBldCount(s, 'cursor') >= 10 },
-  { id: 'a9', name: 'グランマのお茶会', desc: 'グランマ10人雇用', check: s => getBldCount(s, 'grandma') >= 10 },
-  { id: 'a10', name: '農業革命', desc: '農場10個所有', check: s => getBldCount(s, 'farm') >= 10 },
-  { id: 'a11', name: 'ゴールドラッシュ', desc: '鉱山10個所有', check: s => getBldCount(s, 'mine') >= 10 },
-  { id: 'a12', name: '産業革命', desc: '工場10個所有', check: s => getBldCount(s, 'factory') >= 10 },
-  { id: 'a13', name: '金融王', desc: '銀行10個所有', check: s => getBldCount(s, 'bank') >= 10 },
-  { id: 'a14', name: '神々の祝福', desc: '神殿10個所有', check: s => getBldCount(s, 'temple') >= 10 },
-  { id: 'a15', name: '大魔導師', desc: '魔法使いの塔10個所有', check: s => getBldCount(s, 'wizard') >= 10 },
-  { id: 'a16', name: '銀河開拓者', desc: '宇宙船10機所有', check: s => getBldCount(s, 'ship') >= 10 },
-  { id: 'a17', name: '禁断の集合意識', desc: 'グランマポカリプスを起こす', check: s => s.boughtUps.includes('u_apoc2') },
-  { id: 'a18', name: '砂糖の錬金術', desc: '施設レベルを上げる', check: s => s.blds.some(b => b.lv > 1) },
-  { id: 'a19', name: '龍の飼い主', desc: 'ドラゴンを育成する', check: s => s.dragonLv >= 1 },
-  { id: 'a20', name: '黄金の幸運', desc: 'ゴールデンクッキーを1回クリック', check: s => s.goldenClicks >= 1 },
-  { id: 'a21', name: '反物質の支配者', desc: '反物質コンデンサーを1個所有', check: s => getBldCount(s, 'antimatter') >= 1 },
-  { id: 'a22', name: '光の錬金術師', desc: 'プリズムを1個所有', check: s => getBldCount(s, 'prism') >= 1 },
-  { id: 'a23', name: '無限フラクタル', desc: 'フラクタルエンジンを1個所有', check: s => getBldCount(s, 'fractal') >= 1 },
-  { id: 'a24', name: '並行宇宙の覇者', desc: 'アイドルバースを1個所有', check: s => getBldCount(s, 'idleverse') >= 1 }
-];
+// 10. やりこみ実績（全54個）
+const ACHIEVEMENTS = (() => {
+  const base = [
+    { id: 'a1', name: '焼きたての一歩', desc: 'クッキーを1枚焼く', check: s => s.totalCookies >= 1 },
+    { id: 'a2', name: '町内の人気店', desc: '累計1,000クッキー', check: s => s.totalCookies >= 1000 },
+    { id: 'a3', name: 'クッキー大富豪', desc: '累計100万クッキー', check: s => s.totalCookies >= 1000000 },
+    { id: 'a4', name: 'クッキー帝国', desc: '累計10億クッキー', check: s => s.totalCookies >= 1000000000 },
+    { id: 'a5', name: '宇宙規模のベーカリー', desc: '累計1兆クッキー', check: s => s.totalCookies >= 1000000000000 },
+    { id: 'a6', name: '京の領域', desc: '累計1京クッキー', check: s => s.totalCookies >= 1e16 },
+    { id: 'a7', name: '垓の超越者', desc: '累計1垓クッキー', check: s => s.totalCookies >= 1e20 },
+    { id: 'a8', name: '連打の達人', desc: '100回クリックする', check: s => s.clicks >= 100 },
+    { id: 'a9', name: '指先の魔術師', desc: '1,000回クリックする', check: s => s.clicks >= 1000 },
+    { id: 'a10', name: '超人連打王', desc: '5,000回クリックする', check: s => s.clicks >= 5000 },
+    { id: 'a11', name: '禁断の集合意識', desc: 'グランマポカリプスを起こす', check: s => s.boughtUps.includes('u_apoc2') },
+    { id: 'a12', name: '砂糖の錬金術', desc: '施設レベルを上げる', check: s => s.blds.some(b => b.lv > 1) },
+    { id: 'a13', name: '龍の飼い主', desc: 'ドラゴンを育成する', check: s => s.dragonLv >= 1 },
+    { id: 'a14', name: '宇宙龍の契約者', desc: 'ドラゴンを最大Lv4まで進化', check: s => s.dragonLv >= 4 },
+    { id: 'a15', name: '黄金の幸運', desc: 'ゴールデンクッキーを1回クリック', check: s => s.goldenClicks >= 1 },
+    { id: 'a16', name: '黄金ハンター', desc: 'ゴールデンクッキーを25回クリック', check: s => s.goldenClicks >= 25 },
+    { id: 'a17', name: '見習い魔導師', desc: 'グリモア呪文を1回詠唱する', check: s => (s.spellsCast || 0) >= 1 },
+    { id: 'a18', name: '大魔導師の詠唱', desc: 'グリモア呪文を20回詠唱する', check: s => (s.spellsCast || 0) >= 20 },
+    { id: 'a19', name: '神々の信徒', desc: 'パンテオンに守護神をセットする', check: s => Object.values(s.pantheon || {}).some(Boolean) },
+    { id: 'a20', name: 'ダンジョン探検家', desc: '地下10階に到達する', check: s => (s.dungeonFloor || 1) >= 10 },
+    { id: 'a21', name: '深淵の征服者', desc: '地下50階に到達する', check: s => (s.dungeonFloor || 1) >= 50 },
+    { id: 'a22', name: 'レリック収集家', desc: '古代レリックを5個集める', check: s => (s.relics || []).length >= 5 },
+    { id: 'a23', name: '古代遺物の覇者', desc: '古代レリックを全24種コンプリート', check: s => (s.relics || []).length >= 24 },
+    { id: 'a24', name: '四季のパティシエ', desc: '季節限定クッキーを5個購入', check: s => (s.seasonBought || []).length >= 5 },
+    { id: 'a25', name: '全季節コンプリート', desc: '季節限定クッキーを全20種購入', check: s => (s.seasonBought || []).length >= 20 },
+    { id: 'a26', name: '初めての転生', desc: '天界へ1回昇天する', check: s => s.prestige >= 1 },
+    { id: 'a27', name: '星座の開拓者', desc: '天界スキルを10個習得する', check: s => s.heavenlyBought.length >= 10 },
+    { id: 'a28', name: '銀河の支配者', desc: '天界スキルを50個習得する', check: s => s.heavenlyBought.length >= 50 },
+    { id: 'a29', name: '宇宙の真理', desc: '天界スキルを150個習得する', check: s => s.heavenlyBought.length >= 150 },
+    { id: 'a30', name: '全301星座制覇', desc: '天界スキル全301個を完全習得', check: s => s.heavenlyBought.length >= 301 }
+  ];
+
+  // 全18施設の所有実績（18個 ＋ 施設総数実績6個 ＝ 24個 → 合計54個）
+  BUILDINGS.forEach((b, idx) => {
+    base.push({
+      id: `ab_${b.id}`,
+      name: `${b.name}マスター`,
+      desc: `${b.name}を10個以上所有する`,
+      check: s => getBldCount(s, b.id) >= 10
+    });
+  });
+
+  [50, 150, 300, 500, 800, 1200].forEach((cnt, idx) => {
+    base.push({
+      id: `atot_${cnt}`,
+      name: `大帝国建設 ${idx + 1}`,
+      desc: `全施設の合計所有数が ${cnt}個 に到達`,
+      check: s => s.blds.reduce((sum, x) => sum + x.count, 0) >= cnt
+    });
+  });
+
+  return base;
+})();
 
 const NEWS_LIST = [
   '地元の子どもたちから「ここのクッキーが一番おいしい！」と大評判です。',
@@ -225,8 +310,8 @@ const NEWS_LIST = [
   '「世界がクッキーで埋め尽くされる日が来るかもしれない」と科学者が警告。',
   'クッキー農園で黄金に輝く巨大な小麦が発見されました。',
   '魔法使いの塔から「うっかり巨大クッキーを召喚してしまった」との報告。',
-  '反物質コンデンサー研究所「チョコチップの反粒子を安定化させました！」',
-  '並行宇宙観測局「隣の宇宙もすでにあなたのベーカリーに買収されています」'
+  '神殿のパンテオンでクッキーの神々が新たな祝福を授けています。',
+  'ダンジョン深部から伝説の古代レリックが発掘されました！'
 ];
 const APOC_NEWS = [
   'グランマたちが一斉にこちらを見つめている……「もっと焼くのだ……」',
