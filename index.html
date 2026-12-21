@@ -36,12 +36,13 @@
       </div>
     </section>
 
-    <!-- 中央カラム：ニュースティッカー・施設＆農園・統計実績・天界スキルツリー -->
+    <!-- 中央カラム -->
     <section class="cc-center">
       <div class="top-nav">
         <button class="nav-tab active" data-tab="view-main">🏭 施設一覧</button>
         <button class="nav-tab" data-tab="view-garden">🌾 農園・ドラゴン</button>
-        <button class="nav-tab" data-tab="view-stats">📊 統計・実績 (<span id="ach-count">0</span>/20)</button>
+        <button class="nav-tab" data-tab="view-endgame">⚔️ 魔導書・神殿・冒険</button>
+        <button class="nav-tab" data-tab="view-stats">📊 統計・実績 (<span id="ach-count">0/54</span>)</button>
         <button class="nav-tab" data-tab="view-legacy">👼 転生ツリー (<span id="heavenly-chips">0</span>)</button>
         <button id="save-btn" class="nav-tab">💾 保存</button>
         <button id="reset-btn" class="nav-tab danger">🗑️ 初期化</button>
@@ -55,7 +56,7 @@
       <!-- タブ1：施設一覧 -->
       <div id="view-main" class="center-body">
         <div id="grandma-alert" class="grandma-alert hidden">
-          👁️ <strong>グランマポカリプス進行中！</strong> クッキーの周りにリンクラー（虫）が寄ってきています（クリック3回で撃退すると貯めたクッキーを1.2倍にして吐き出します！）
+          👁️ <strong>グランマポカリプス進行中！</strong> クッキーの周りにリンクラー（虫）が寄ってきています（クリック3回で撃退すると貯めたクッキーを1.2倍〜1.8倍にして吐き出します！）
         </div>
         <div id="building-showcase" class="building-showcase"></div>
       </div>
@@ -75,21 +76,60 @@
         </div>
       </div>
 
-      <!-- タブ3：統計と実績メダル -->
+      <!-- タブ3：新やりこみ（グリモア呪文・パンテオン神殿・クッキーダンジョン・季節イベント） -->
+      <div id="view-endgame" class="center-body hidden">
+        <!-- 1. グリモア魔導書 -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <h3>🔮 魔導書グリモア（呪文詠唱）</h3>
+            <span id="mp-label" style="color:#ce93d8;font-weight:bold;font-size:0.82rem;">MP: 100 / 100</span>
+          </div>
+          <div class="mp-bar-bg"><div id="mp-bar-fill" class="mp-bar-fill"></div></div>
+          <div id="spell-grid" class="spell-grid"></div>
+        </div>
+
+        <!-- 2. 神殿パンテオン -->
+        <div class="sub-card" style="margin-top:10px;">
+          <h3>⛩️ パンテオン（守護神スロット配置）</h3>
+          <p class="small-note">神を選んで台座（ダイヤモンド＝最強 / ルビー＝中 / ジェイド＝弱）にセット！</p>
+          <div id="pantheon-slots" class="pantheon-slots"></div>
+          <div id="pantheon-gods" class="pantheon-gods"></div>
+        </div>
+
+        <!-- 3. クッキーダンジョン＆古代レリック -->
+        <div class="sub-card" style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <h3>⚔️ クッキーダンジョン（自動探索＆レリック収集）</h3>
+            <span id="dungeon-floor" style="color:#ffd54f;font-weight:bold;font-size:0.82rem;">地下 1階</span>
+          </div>
+          <div id="dungeon-battle" class="dungeon-battle"></div>
+          <div style="margin-top:8px;font-size:0.75rem;color:#81d4fa;font-weight:bold;">🏺 獲得済み古代レリック（全<span id="relic-count">0</span>/24種）：</div>
+          <div id="relic-grid" class="relic-grid"></div>
+        </div>
+
+        <!-- 4. 季節イベント切り替え -->
+        <div class="sub-card" style="margin-top:10px;">
+          <h3>🎃 季節イベント切り替え（限定クッキー全20種）</h3>
+          <div id="season-bar" class="seed-bar"></div>
+          <div id="season-cookies" class="relic-grid"></div>
+        </div>
+      </div>
+
+      <!-- タブ4：統計と実績メダル -->
       <div id="view-stats" class="center-body hidden">
         <div class="stats-panel" id="stats-box"></div>
         <h3 class="sec-title">🏆 解除した実績（解除するほどミルクが変化しCpSが上昇！）</h3>
         <div id="ach-grid" class="ach-grid"></div>
       </div>
 
-      <!-- タブ4：転生＆天界スキルツリー -->
+      <!-- タブ5：転生＆天界スキルツリー -->
       <div id="view-legacy" class="center-body hidden">
         <div class="legacy-box">
           <h3>👼 天界への昇天（転生）＆ 放射状星座スキルツリー</h3>
           <p>所持ヘブンリーチップス: <strong id="avail-chips" style="color:#ffd54f;">0</strong> 枚 ｜ 累計名声レベル: <strong id="cur-prestige">0</strong> (+<strong id="cur-pbonus">0</strong>%)</p>
           <p>今すぐ昇天すると獲得できるチップス: <strong id="gain-prestige" style="color:#81c784;">+0</strong> 枚</p>
           <button id="ascend-btn" class="ascend-btn" style="margin:10px 0;">✨ 昇天して宇宙の星座ツリーへ進む</button>
-          <div id="heavenly-tree" class="radial-cosmic-stage"></div>
+          <div id="heavenly-tree" class="radial-viewport"></div>
         </div>
       </div>
     </section>
