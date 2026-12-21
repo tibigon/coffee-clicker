@@ -4,9 +4,14 @@ let state = {
   boughtUps: [], unlockedAchs: [],
   sugarLumps: 0, sugarSec: 60, dragonLv: 0,
   selectedSeed: 'wheat', garden: Array(12).fill(null), wrinklers: [],
+  mp: 100, spellsCast: 0,
+  pantheon: { diamond: null, ruby: null, jade: null },
+  selectedGod: null,
+  dungeonFloor: 1, enemyHp: 100, enemyMaxHp: 100, relics: [],
+  season: 'normal', seasonBought: [],
   blds: JSON.parse(JSON.stringify(BUILDINGS))
 };
-let multMode = 1, cpsMult = 1, clickMult = 1, buffSec = 0;
+let multMode = 1, cpsMult = 1, clickMult = 1, spellDiscountSec = 0, buffSec = 0;
 
 function fmt(n) {
   if (!n || isNaN(n) || n < 0) return '0';
@@ -18,7 +23,6 @@ function fmt(n) {
 
 function hasH(id) { return state.heavenlyBought.includes(id); }
 
-// 301個の天界スキルの合計ボーナスを一括集計
 function getHeavenlyBonuses() {
   const b = {
     cps: 0, click: 0, bld_grandma: 0, bld_farm: 0,
@@ -32,6 +36,31 @@ function getHeavenlyBonuses() {
   return b;
 }
 
+function getPantheonPower(godId) {
+  if (!state.pantheon) return 0;
+  if (state.pantheon.diamond === godId) return 1.0;
+  if (state.pantheon.ruby === godId) return 0.65;
+  if (state.pantheon.jade === godId) return 0.35;
+  return 0;
+}
+
+function getRelicCpsBonus() {
+  return (state.relics || []).reduce((sum, id) => {
+    const r = RELICS.find(x => x.id === id);
+    return sum + (r ? r.cpsBonus : 0);
+  }, 0);
+}
+
+function getSeasonMult() {
+  const selebr = 1 + getPantheonPower('g_selebr') * 0.4;
+  let m = 1;
+  (state.seasonBought || []).forEach(id => {
+    const sc = SEASON_COOKIES.find(x => x.id === id);
+    if (sc) m *= (1 + (sc.mult - 1) * selebr);
+  });
+  return m;
+}
+
 function getBldMult(id) {
   let m = 1;
   const b = state.blds.find(x => x.id === id);
@@ -41,9 +70,10 @@ function getBldMult(id) {
   });
 
   const hb = getHeavenlyBonuses();
+  const muri = getPantheonPower('g_muri');
   if (id === 'cursor') m *= (1 + hb.click);
-  if (id === 'grandma') m *= (1 + hb.bld_grandma);
-  if (id === 'farm') m *= (1 + hb.bld_farm);
+  if (id === 'grandma') m *= (1 + hb.bld_grandma + muri * 1.2);
+  if (id === 'farm') m *= (1 + hb.bld_farm + muri * 1.2);
   if (['mine', 'factory', 'bank'].includes(id)) m *= (1 + hb.bld_industry);
   if (['temple', 'wizard', 'ship'].includes(id)) m *= (1 + hb.bld_magic);
   if (['alchemy', 'portal', 'time'].includes(id)) m *= (1 + hb.bld_cosmic);
@@ -64,23 +94,29 @@ function getTotalCpS() {
     totalBlds += b.count;
   });
   const hb = getHeavenlyBonuses();
-  const milkB = 1 + state.unlockedAchs.length * 0.04 * (1 + hb.dragon * 0.5);
+  const selebr = 1 + getPantheonPower('g_selebr') * 0.4;
+  const holo = 1 + getPantheonPower('g_holo') * 0.45;
+  const milkB = 1 + state.unlockedAchs.length * 0.04 * (1 + hb.dragon * 0.5) * selebr;
   const presB = 1 + state.prestige * 0.1 + hb.cps;
   const sugarB = 1 + Math.min(300, state.sugarLumps) * (hb.sugar * 0.15);
   const synB = 1 + totalBlds * (hb.cps * 0.002);
-  return total * milkB * presB * sugarB * synB * getDragonMult() * cpsMult;
+  const relicB = 1 + getRelicCpsBonus();
+  return total * milkB * presB * sugarB * synB * relicB * holo * getSeasonMult() * getDragonMult() * cpsMult;
 }
 
 function getClickPower() {
   const hb = getHeavenlyBonuses();
+  const godz = 1 + getPantheonPower('g_godz') * 1.5;
   const cMult = getBldMult('cursor');
   const dClick = state.dragonLv >= 4 ? 5 : state.dragonLv >= 2 ? 2 : 1;
-  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * (1 + hb.click) * dClick * clickMult);
+  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * (1 + hb.click) * godz * dClick * clickMult);
 }
 
 function getBldCost(bld, amt) {
   const hb = getHeavenlyBonuses();
-  const disc = Math.max(0.25, 1 - hb.discount);
+  const rigi = getPantheonPower('g_rigi') * 0.15;
+  const spDisc = spellDiscountSec > 0 ? 0.3 : 0;
+  const disc = Math.max(0.2, 1 - hb.discount - rigi - spDisc);
   let sum = 0;
   for (let i = 0; i < amt; i++) sum += Math.floor(bld.baseCost * Math.pow(1.15, bld.count + i) * disc);
   return Math.max(1, sum);
@@ -95,10 +131,40 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2300);
 }
 
+function spawnGoldenCookie() {
+  if (document.querySelector('.golden-cookie')) return;
+  const hb = getHeavenlyBonuses();
+  const gc = document.createElement('div'); gc.className = 'golden-cookie'; gc.innerHTML = getCookieSVG(true);
+  gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
+  gc.style.top = `${Math.random() * (window.innerHeight - 120) + 30}px`;
+  gc.onclick = (e) => {
+    if (!e.isTrusted || e.detail === 0) return;
+    gc.remove(); state.goldenClicks++; checkAchievements();
+    const durMult = 1 + hb.golden;
+    const r = Math.random();
+    if (r < 0.45) {
+      cpsMult = 7; buffSec = Math.floor(77 * durMult);
+      document.getElementById('buff-name').textContent = 'フィーバー（CpS 7倍）';
+      document.getElementById('buff-bar').classList.remove('hidden');
+      toast(`フィーバー！${buffSec}秒間、生産力7倍！`);
+    } else if (r < 0.8) {
+      clickMult = 777; buffSec = Math.floor(13 * durMult);
+      document.getElementById('buff-name').textContent = 'クリックフレンジー（777倍）';
+      document.getElementById('buff-bar').classList.remove('hidden');
+      toast(`クリックフレンジー！${buffSec}秒間クリック777倍！`);
+    } else {
+      const bonus = Math.max(150, getTotalCpS() * 900 * (1 + hb.golden * 0.5));
+      state.cookies += bonus; state.totalCookies += bonus;
+      toast(`ラッキー！+${fmt(bonus)} クッキー獲得！`);
+    }
+    saveGame(); updateUI();
+  };
+  document.body.appendChild(gc); setTimeout(() => { if (gc.parentNode) gc.remove(); }, 12000);
+}
+
 // 301スキル対応：超高速ビューポート・カリング＋ドラッグ＆ズーム宇宙スキルツリー
 function mountCosmicTree(containerEl, onSkillBought) {
   if (!containerEl) return;
-  const MAP_W = 4400, MAP_H = 4400;
   let scale = 0.68;
   let panX = 0, panY = 0;
   let isDragging = false, startX = 0, startY = 0;
@@ -125,48 +191,35 @@ function mountCosmicTree(containerEl, onSkillBought) {
 
   const centerMap = () => {
     const rect = containerEl.getBoundingClientRect();
-    const vw = rect.width || 560;
-    const vh = rect.height || 480;
-    panX = vw / 2 - 2200 * scale;
-    panY = vh / 2 - 2200 * scale;
+    panX = (rect.width || 560) / 2 - 2200 * scale;
+    panY = (rect.height || 480) / 2 - 2200 * scale;
     renderVisible();
   };
 
-  // 画面内に見えている範囲の星座ラインとスキルノードだけを描画（301個でも60fps動作）
   const renderVisible = () => {
     canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
     counterEl.textContent = `習得: ${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}`;
 
     const rect = containerEl.getBoundingClientRect();
-    const vw = rect.width || 600;
-    const vh = rect.height || 500;
-    const pad = 260;
-    const minX = (-panX) / scale - pad;
-    const maxX = (-panX + vw) / scale + pad;
-    const minY = (-panY) / scale - pad;
-    const maxY = (-panY + vh) / scale + pad;
+    const vw = rect.width || 600, vh = rect.height || 500, pad = 260;
+    const minX = (-panX) / scale - pad, maxX = (-panX + vw) / scale + pad;
+    const minY = (-panY) / scale - pad, maxY = (-panY + vh) / scale + pad;
 
     const visibleSkills = HEAVENLY_SKILLS.filter(s => s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY);
     const visIds = new Set(visibleSkills.map(s => s.id));
 
-    const linesHtml = HEAVENLY_SKILLS.filter(s => s.req).map(sk => {
+    svgEl.innerHTML = HEAVENLY_SKILLS.filter(s => s.req).map(sk => {
       const parent = HEAVENLY_SKILLS.find(p => p.id === sk.req);
-      if (!parent) return '';
-      if (!visIds.has(sk.id) && !visIds.has(parent.id)) return '';
-      const active = hasH(parent.id);
-      const bought = hasH(sk.id);
+      if (!parent || (!visIds.has(sk.id) && !visIds.has(parent.id))) return '';
+      const active = hasH(parent.id), bought = hasH(sk.id);
       const color = bought ? '#ffd54f' : active ? '#4fc3f7' : '#263238';
-      const dash = active ? '' : 'stroke-dasharray="6 6"';
-      return `<line x1="${parent.x}" y1="${parent.y}" x2="${sk.x}" y2="${sk.y}" stroke="${color}" stroke-width="${bought ? 3.5 : 2}" ${dash} />`;
+      return `<line x1="${parent.x}" y1="${parent.y}" x2="${sk.x}" y2="${sk.y}" stroke="${color}" stroke-width="${bought ? 3.5 : 2}" ${active ? '' : 'stroke-dasharray="6 6"'} />`;
     }).join('');
-    svgEl.innerHTML = linesHtml;
 
     nodesLayer.innerHTML = visibleSkills.map(sk => {
-      const bought = hasH(sk.id);
-      const unlocked = !sk.req || hasH(sk.req);
-      const cls = bought ? 'bought' : unlocked ? '' : 'locked';
+      const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
       return `
-        <div class="radial-node ${cls}" data-id="${sk.id}" style="left:${sk.x}px;top:${sk.y}px;" title="${sk.desc}">
+        <div class="radial-node ${bought ? 'bought' : unlocked ? '' : 'locked'}" data-id="${sk.id}" style="left:${sk.x}px;top:${sk.y}px;" title="${sk.desc}">
           <div class="radial-node-icon">${getArtSVG(sk.art || 'star')}</div>
           <b style="color:${bought ? '#ffd54f' : '#fff'};">${sk.name}</b><br>
           <span style="color:#81d4fa;font-weight:bold;">${bought ? '習得済' : fmt(sk.cost) + ' チップ'}</span>
@@ -179,10 +232,7 @@ function mountCosmicTree(containerEl, onSkillBought) {
       node.onclick = (e) => {
         e.stopPropagation();
         const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
-        if (!sk) return;
-        const bought = hasH(sk.id);
-        const unlocked = !sk.req || hasH(sk.req);
-        if (bought || !unlocked) return;
+        if (!sk || hasH(sk.id) || (sk.req && !hasH(sk.req))) return;
         if (state.chips < sk.cost) return toast('ヘブンリーチップスが足りません！');
         state.chips -= sk.cost;
         state.heavenlyBought.push(sk.id);
@@ -196,50 +246,221 @@ function mountCosmicTree(containerEl, onSkillBought) {
 
   containerEl.onpointerdown = (e) => {
     if (e.target.closest('.radial-node') || e.target.closest('.radial-controls')) return;
-    isDragging = true;
-    startX = e.clientX - panX;
-    startY = e.clientY - panY;
+    isDragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
     containerEl.setPointerCapture(e.pointerId);
   };
   containerEl.onpointermove = (e) => {
     if (!isDragging) return;
-    panX = e.clientX - startX;
-    panY = e.clientY - startY;
+    panX = e.clientX - startX; panY = e.clientY - startY;
     renderVisible();
   };
   containerEl.onpointerup = () => { isDragging = false; };
-
   containerEl.onwheel = (e) => {
     e.preventDefault();
-    const prevScale = scale;
+    const prev = scale;
     scale = Math.min(1.3, Math.max(0.28, scale * (e.deltaY < 0 ? 1.12 : 0.88)));
     const rect = containerEl.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    panX = mx - (mx - panX) * (scale / prevScale);
-    panY = my - (my - panY) * (scale / prevScale);
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    panX = mx - (mx - panX) * (scale / prev);
+    panY = my - (my - panY) * (scale / prev);
     renderVisible();
   };
-
   containerEl.querySelectorAll('.radial-ctrl-btn').forEach(b => {
     b.onclick = (e) => {
       e.stopPropagation();
-      const act = b.dataset.act;
-      if (act === 'center') { scale = 0.68; centerMap(); return; }
+      if (b.dataset.act === 'center') { scale = 0.68; centerMap(); return; }
       const rect = containerEl.getBoundingClientRect();
-      const cx = (rect.width || 560) / 2;
-      const cy = (rect.height || 480) / 2;
-      const prevScale = scale;
-      scale = act === 'in' ? Math.min(1.3, scale * 1.2) : Math.max(0.28, scale * 0.82);
-      panX = cx - (cx - panX) * (scale / prevScale);
-      panY = cy - (cy - panY) * (scale / prevScale);
+      const cx = (rect.width || 560) / 2, cy = (rect.height || 480) / 2, prev = scale;
+      scale = b.dataset.act === 'in' ? Math.min(1.3, scale * 1.2) : Math.max(0.28, scale * 0.82);
+      panX = cx - (cx - panX) * (scale / prev);
+      panY = cy - (cy - panY) * (scale / prev);
       renderVisible();
     };
   });
-
   requestAnimationFrame(centerMap);
 }
 
+// やりこみタブ（グリモア・パンテオン・ダンジョン・季節）の描画
+function renderEndgameTab() {
+  // 1. グリモア呪文
+  const spGrid = document.getElementById('spell-grid');
+  if (spGrid) {
+    spGrid.innerHTML = GRIMOIRE_SPELLS.map(sp => `
+      <div class="spell-card ${state.mp < sp.mp ? 'locked' : ''}" data-id="${sp.id}">
+        <b style="color:#e1bee7;">🔮 ${sp.name}</b> <span style="color:#ffd54f;">(MP ${sp.mp})</span>
+        <p style="margin-top:3px;color:#cfd8dc;font-size:0.66rem;">${sp.desc}</p>
+      </div>
+    `).join('');
+    spGrid.querySelectorAll('.spell-card').forEach(card => {
+      card.onclick = () => {
+        const sp = GRIMOIRE_SPELLS.find(x => x.id === card.dataset.id);
+        if (!sp || state.mp < sp.mp) return toast('MPが足りません！');
+        state.mp -= sp.mp;
+        state.spellsCast = (state.spellsCast || 0) + 1;
+        if (sp.id === 'sp_conjure') {
+          const gain = Math.max(500, getTotalCpS() * 30);
+          state.cookies += gain; state.totalCookies += gain;
+          toast(`呪文成功！+${fmt(gain)} クッキー錬成！`);
+        } else if (sp.id === 'sp_hand') {
+          spawnGoldenCookie();
+          toast('運命の黄金手でゴールデンクッキーを召喚！');
+        } else if (sp.id === 'sp_frenzy') {
+          clickMult = 150; buffSec = 15;
+          document.getElementById('buff-name').textContent = 'クリック狂乱術（150倍）';
+          document.getElementById('buff-bar').classList.remove('hidden');
+          toast('15秒間クリック150倍！');
+        } else if (sp.id === 'sp_discount') {
+          spellDiscountSec = 20;
+          toast('20秒間すべての施設購入コスト30%OFF！');
+        } else if (sp.id === 'sp_sugar') {
+          state.sugarSec = Math.max(1, state.sugarSec - 25);
+          toast('砂糖玉の成長時間を25秒短縮！');
+        } else if (sp.id === 'sp_overdrive') {
+          cpsMult = 12; buffSec = 25;
+          document.getElementById('buff-name').textContent = '次元オーバードライブ（CpS 12倍）';
+          document.getElementById('buff-bar').classList.remove('hidden');
+          toast('25秒間すべての生産力が12倍！');
+        }
+        saveGame(); checkAchievements(); renderEndgameTab(); updateUI();
+      };
+    });
+  }
+
+  // 2. パンテオン神殿
+  const pSlots = document.getElementById('pantheon-slots');
+  const pGods = document.getElementById('pantheon-gods');
+  if (pSlots && pGods) {
+    const slotDefs = [
+      { key: 'diamond', label: '💎 ダイヤモンド台座 (100%)' },
+      { key: 'ruby', label: '❤️ ルビー台座 (65%)' },
+      { key: 'jade', label: '💚 ジェイド台座 (35%)' }
+    ];
+    pSlots.innerHTML = slotDefs.map(sl => {
+      const gid = state.pantheon[sl.key];
+      const god = PANTHEON_GODS.find(g => g.id === gid);
+      return `<div class="p-slot ${sl.key}" data-slot="${sl.key}"><b>${sl.label}</b><br><span style="color:#ffd54f;">${god ? god.name : '（空き：神を選んでクリック）'}</span></div>`;
+    }).join('');
+
+    pSlots.querySelectorAll('.p-slot').forEach(slotEl => {
+      slotEl.onclick = () => {
+        const key = slotEl.dataset.slot;
+        if (state.selectedGod) {
+          Object.keys(state.pantheon).forEach(k => { if (state.pantheon[k] === state.selectedGod) state.pantheon[k] = null; });
+          state.pantheon[key] = state.selectedGod;
+          state.selectedGod = null;
+          saveGame(); checkAchievements(); renderEndgameTab(); updateUI();
+          toast('守護神を台座に配置しました！');
+        } else if (state.pantheon[key]) {
+          state.pantheon[key] = null;
+          saveGame(); renderEndgameTab(); updateUI();
+          toast('台座から神を外しました');
+        }
+      };
+    });
+
+    pGods.innerHTML = PANTHEON_GODS.map(g => {
+      const equipped = Object.values(state.pantheon).includes(g.id);
+      const selected = state.selectedGod === g.id;
+      return `<div class="god-card ${equipped ? 'equipped' : ''} ${selected ? 'selected' : ''}" data-id="${g.id}"><b>⛩️ ${g.name}</b><br><span style="color:#cfd8dc;font-size:0.64rem;">${g.desc}</span></div>`;
+    }).join('');
+
+    pGods.querySelectorAll('.god-card').forEach(gc => {
+      gc.onclick = () => {
+        state.selectedGod = state.selectedGod === gc.dataset.id ? null : gc.dataset.id;
+        renderEndgameTab();
+      };
+    });
+  }
+
+  // 3. クッキーダンジョン＆古代レリック
+  const dBattle = document.getElementById('dungeon-battle');
+  const rGrid = document.getElementById('relic-grid');
+  if (dBattle && rGrid) {
+    const fl = state.dungeonFloor || 1;
+    const isBoss = fl % 5 === 0;
+    const enemyName = isBoss ? `🔥 階層ボス：ダークチョコドラゴン Lv.${fl}` : `🍪 野生のビスケットモンスター Lv.${fl}`;
+    const hpPct = Math.max(0, Math.min(100, (state.enemyHp / state.enemyMaxHp) * 100));
+    const totalBlds = state.blds.reduce((s, b) => s + b.count, 0);
+    const cyclBonus = 1 + getPantheonPower('g_cycl') * 0.5;
+    const atk = Math.max(5, Math.floor((10 + totalBlds * 2 + state.dragonLv * 40) * cyclBonus));
+
+    document.getElementById('dungeon-floor').textContent = `地下 ${fl}階（勇者攻撃力: ${fmt(atk)}/秒）`;
+    dBattle.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b style="color:${isBoss ? '#ff8a80' : '#ffe0b2'};">${enemyName}</b>
+        <span>HP: ${fmt(state.enemyHp)} / ${fmt(state.enemyMaxHp)}</span>
+      </div>
+      <div class="hp-bar-bg"><div class="hp-bar-fill" style="width:${hpPct}%;"></div></div>
+      <button id="dungeon-strike-btn" class="lv-up-btn" style="margin-top:4px;padding:4px 12px;" tabindex="-1">⚔️ 追撃アタック！（クリックで追加ダメージ）</button>
+    `;
+    dBattle.querySelector('#dungeon-strike-btn').onclick = (e) => {
+      if (!e.isTrusted || e.detail === 0) return;
+      damageDungeonEnemy(atk * 2);
+    };
+
+    document.getElementById('relic-count').textContent = (state.relics || []).length;
+    rGrid.innerHTML = RELICS.map(rel => {
+      const owned = (state.relics || []).includes(rel.id);
+      return `<div class="relic-card ${owned ? 'owned' : 'locked'}"><b>${owned ? '🏺' : '🔒'} ${rel.name}</b><br><span style="color:#cfd8dc;">${rel.desc}</span></div>`;
+    }).join('');
+  }
+
+  // 4. 季節イベント切り替え
+  const sBar = document.getElementById('season-bar');
+  const sGrid = document.getElementById('season-cookies');
+  if (sBar && sGrid) {
+    sBar.innerHTML = SEASONS.map(se => `<button class="seed-btn ${state.season === se.id ? 'active' : ''}" data-s="${se.id}" tabindex="-1">${se.name}</button>`).join('');
+    sBar.querySelectorAll('button').forEach(b => {
+      b.onclick = () => { state.season = b.dataset.s; saveGame(); renderEndgameTab(); };
+    });
+
+    const curCookies = SEASON_COOKIES.filter(c => state.season === 'normal' || c.season === state.season);
+    sGrid.innerHTML = curCookies.map(c => {
+      const bought = (state.seasonBought || []).includes(c.id);
+      return `<div class="relic-card ${bought ? 'owned' : ''}" data-id="${c.id}" style="cursor:pointer;">
+        <b>${bought ? '✅' : '🍪'} ${c.name}</b><br>
+        <span style="color:#ffd54f;">${bought ? '購入済み' : fmt(c.cost) + ' 枚'}</span><br>
+        <span style="color:#a5d6a7;">全CpS ×${c.mult}</span>
+      </div>`;
+    }).join('');
+
+    sGrid.querySelectorAll('.relic-card').forEach(card => {
+      card.onclick = () => {
+        const c = SEASON_COOKIES.find(x => x.id === card.dataset.id);
+        if (!c || (state.seasonBought || []).includes(c.id)) return;
+        if (state.cookies < c.cost) return toast('クッキーが足りません！');
+        state.cookies -= c.cost;
+        state.seasonBought.push(c.id);
+        saveGame(); checkAchievements(); renderEndgameTab(); updateUI();
+        toast(`季節限定「${c.name}」を獲得！`);
+      };
+    });
+  }
+}
+
+function damageDungeonEnemy(dmg) {
+  state.enemyHp -= dmg;
+  if (state.enemyHp <= 0) {
+    const fl = state.dungeonFloor || 1;
+    const reward = Math.max(200, getTotalCpS() * 15);
+    state.cookies += reward; state.totalCookies += reward;
+
+    const skru = getPantheonPower('g_skru');
+    const dropChance = (fl % 5 === 0 ? 0.65 : 0.22) * (1 + skru * 0.8);
+    const availableRelics = RELICS.filter(r => r.floorReq <= fl && !(state.relics || []).includes(r.id));
+    if (availableRelics.length > 0 && Math.random() < dropChance) {
+      const drop = availableRelics[0];
+      state.relics.push(drop.id);
+      toast(`🏺 古代レリック「${drop.name}」を発見！(${drop.desc})`);
+    }
+
+    state.dungeonFloor = fl + 1;
+    const nextIsBoss = state.dungeonFloor % 5 === 0;
+    state.enemyMaxHp = Math.floor(80 * Math.pow(1.28, state.dungeonFloor) * (nextIsBoss ? 2.5 : 1));
+    state.enemyHp = state.enemyMaxHp;
+    checkAchievements();
+  }
+}
 function renderAllViews() {
   const ring = document.getElementById('cursor-ring');
   const cCount = Math.min(36, getBldCount(state, 'cursor'));
@@ -261,7 +482,8 @@ function renderAllViews() {
     bug.onclick = (e) => {
       e.stopPropagation(); w.hp--;
       if (w.hp <= 0) {
-        const reward = Math.floor(w.stored * 1.2);
+        const skruMult = 1.2 + getPantheonPower('g_skru') * 0.6;
+        const reward = Math.floor(w.stored * skruMult);
         state.cookies += reward; state.totalCookies += reward;
         state.wrinklers.splice(idx, 1); saveGame();
         toast(`リンクラー撃退！貯めていたクッキー +${fmt(reward)} 獲得！`);
@@ -319,6 +541,9 @@ function renderAllViews() {
     gGrid.appendChild(cell);
   });
 
+  if (!document.getElementById('view-endgame').classList.contains('hidden')) {
+    renderEndgameTab();
+  }
   if (!document.getElementById('view-legacy').classList.contains('hidden')) {
     mountCosmicTree(document.getElementById('heavenly-tree'), () => updateUI());
   }
@@ -376,9 +601,9 @@ function checkAchievements() {
     document.getElementById('ach-count').textContent = `${state.unlockedAchs.length}/${ACHIEVEMENTS.length}`;
     document.getElementById('milk-pct').textContent = pct;
     document.getElementById('milk-wave').style.height = `${15 + pct * 0.75}%`;
-    const mType = pct >= 80 ? 'ストロベリーミルク' : pct >= 50 ? 'チョコミルク' : pct >= 25 ? 'バニラミルク' : 'プレーンミルク';
+    const mType = pct >= 85 ? 'コスミックミルク' : pct >= 65 ? 'ストロベリーミルク' : pct >= 40 ? 'チョコミルク' : pct >= 20 ? 'バニラミルク' : 'プレーンミルク';
     document.getElementById('milk-type').textContent = mType;
-    document.getElementById('milk-wave').style.background = pct >= 80 ? '#f8bbd0' : pct >= 50 ? '#8d6e63' : '#ffffff';
+    document.getElementById('milk-wave').style.background = pct >= 85 ? '#ce93d8' : pct >= 65 ? '#f8bbd0' : pct >= 40 ? '#8d6e63' : '#ffffff';
     document.getElementById('ach-grid').innerHTML = ACHIEVEMENTS.map(a => {
       const ok = state.unlockedAchs.includes(a.id);
       return `<div class="ach-card ${ok ? 'unlocked' : 'locked'}"><b>${a.name}</b><br>${a.desc}</div>`;
@@ -400,6 +625,13 @@ function updateUI() {
   document.getElementById('sugar-timer').textContent = state.sugarSec;
   document.getElementById('dragon-lv').textContent = state.dragonLv;
 
+  const mpEl = document.getElementById('mp-label');
+  const mpFill = document.getElementById('mp-bar-fill');
+  if (mpEl && mpFill) {
+    mpEl.textContent = `MP: ${Math.floor(state.mp)} / 100`;
+    mpFill.style.width = `${Math.min(100, state.mp)}%`;
+  }
+
   const dInfo = DRAGON_LEVELS[state.dragonLv] || DRAGON_LEVELS[DRAGON_LEVELS.length - 1];
   const nextD = DRAGON_LEVELS[state.dragonLv + 1];
   document.getElementById('dragon-status').innerHTML = `形態: <b>${dInfo.name}</b><br>現在のオーラ: <b>${dInfo.aura}</b>`;
@@ -414,7 +646,10 @@ function updateUI() {
   document.getElementById('cur-pbonus').textContent = fmt(Math.round(state.prestige * 10 + hb.cps * 100));
   document.getElementById('gain-prestige').textContent = `+${fmt(gain)}`;
 
-  document.getElementById('stats-box').innerHTML = `所持クッキー: <b>${fmt(state.cookies)}</b> ｜ 累計クッキー: <b>${fmt(state.totalCookies)}</b><br>クリック生産力: <b>${fmt(getClickPower())}</b> ｜ 習得天界スキル: <b>${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}</b>`;
+  document.getElementById('stats-box').innerHTML =
+    `所持クッキー: <b>${fmt(state.cookies)}</b> ｜ 累計クッキー: <b>${fmt(state.totalCookies)}</b><br>` +
+    `クリック生産力: <b>${fmt(getClickPower())}</b> ｜ 習得天界スキル: <b>${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}</b><br>` +
+    `呪文詠唱: <b>${state.spellsCast || 0}回</b> ｜ ダンジョン: <b>地下${state.dungeonFloor || 1}階</b> ｜ レリック: <b>${(state.relics || []).length}/24種</b> ｜ 季節菓子: <b>${(state.seasonBought || []).length}/20種</b>`;
 
   UPGRADES.forEach(u => {
     const el = document.getElementById(`up-${u.id}`);
@@ -537,6 +772,15 @@ function loadGame() {
     if (typeof data.sugarLumps === 'number') state.sugarLumps = data.sugarLumps;
     if (typeof data.dragonLv === 'number') state.dragonLv = data.dragonLv;
     if (Array.isArray(data.garden)) state.garden = data.garden;
+    if (typeof data.mp === 'number') state.mp = data.mp;
+    if (typeof data.spellsCast === 'number') state.spellsCast = data.spellsCast;
+    if (data.pantheon && typeof data.pantheon === 'object') state.pantheon = data.pantheon;
+    if (typeof data.dungeonFloor === 'number') state.dungeonFloor = data.dungeonFloor;
+    if (typeof data.enemyHp === 'number') state.enemyHp = data.enemyHp;
+    if (typeof data.enemyMaxHp === 'number') state.enemyMaxHp = data.enemyMaxHp;
+    if (Array.isArray(data.relics)) state.relics = data.relics;
+    if (typeof data.season === 'string') state.season = data.season;
+    if (Array.isArray(data.seasonBought)) state.seasonBought = data.seasonBought;
     if (Array.isArray(data.blds)) {
       data.blds.forEach(sb => {
         const target = state.blds.find(b => b.id === sb.id);
@@ -567,51 +811,36 @@ setInterval(() => {
 
 setInterval(() => {
   const hb = getHeavenlyBonuses();
-  state.sugarSec -= (1 + Math.floor(hb.sugar));
+  const cycl = 1 + getPantheonPower('g_cycl') * 0.5;
+  const wizCnt = getBldCount(state, 'wizard');
+  state.mp = Math.min(100, (state.mp || 0) + 1.2 + wizCnt * 0.05);
+
+  state.sugarSec -= Math.max(1, Math.floor((1 + hb.sugar) * cycl));
   if (state.sugarSec <= 0) { state.sugarLumps++; state.sugarSec = 60; toast('砂糖玉が熟して収穫しました！'); renderAllViews(); }
 
   let gChanged = false;
   state.garden.forEach(p => { if (p && p.sec > 0) { p.sec--; if (p.sec === 0) gChanged = true; } });
   if (gChanged) renderAllViews();
 
+  // ダンジョン自動戦闘
+  const totalBlds = state.blds.reduce((s, b) => s + b.count, 0);
+  const atk = Math.max(5, Math.floor((10 + totalBlds * 2 + state.dragonLv * 40) * cycl));
+  damageDungeonEnemy(atk);
+  if (!document.getElementById('view-endgame').classList.contains('hidden')) renderEndgameTab();
+
   if (isApocalypse() && state.wrinklers.length < 8 && Math.random() < 0.15) {
     state.wrinklers.push({ hp: 3, stored: 0 }); renderAllViews();
   }
 
+  if (spellDiscountSec > 0) spellDiscountSec--;
   if (buffSec > 0) {
     buffSec--; document.getElementById('buff-sec').textContent = buffSec;
     if (buffSec <= 0) { cpsMult = 1; clickMult = 1; document.getElementById('buff-bar').classList.add('hidden'); }
   }
 
-  const gRate = 0.04 * (1 + hb.golden);
-  if (Math.random() < gRate && !document.querySelector('.golden-cookie')) {
-    const gc = document.createElement('div'); gc.className = 'golden-cookie'; gc.innerHTML = getCookieSVG(true);
-    gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
-    gc.style.top = `${Math.random() * (window.innerHeight - 120) + 30}px`;
-    gc.onclick = (e) => {
-      if (!e.isTrusted || e.detail === 0) return;
-      gc.remove(); state.goldenClicks++; checkAchievements();
-      const durMult = 1 + hb.golden;
-      const r = Math.random();
-      if (r < 0.45) {
-        cpsMult = 7; buffSec = Math.floor(77 * durMult);
-        document.getElementById('buff-name').textContent = 'フィーバー（CpS 7倍）';
-        document.getElementById('buff-bar').classList.remove('hidden');
-        toast(`フィーバー！${buffSec}秒間、生産力7倍！`);
-      } else if (r < 0.8) {
-        clickMult = 777; buffSec = Math.floor(13 * durMult);
-        document.getElementById('buff-name').textContent = 'クリックフレンジー（777倍）';
-        document.getElementById('buff-bar').classList.remove('hidden');
-        toast(`クリックフレンジー！${buffSec}秒間クリック777倍！`);
-      } else {
-        const bonus = Math.max(150, getTotalCpS() * 900 * (1 + hb.golden * 0.5));
-        state.cookies += bonus; state.totalCookies += bonus;
-        toast(`ラッキー！+${fmt(bonus)} クッキー獲得！`);
-      }
-      saveGame(); updateUI();
-    };
-    document.body.appendChild(gc); setTimeout(() => { if (gc.parentNode) gc.remove(); }, 12000);
-  }
+  const vomi = 1 + getPantheonPower('g_vomi') * 0.6;
+  const gRate = 0.04 * (1 + hb.golden) * vomi;
+  if (Math.random() < gRate) spawnGoldenCookie();
 }, 1000);
 
 setInterval(() => {
