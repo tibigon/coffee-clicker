@@ -67,6 +67,51 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2300);
 }
 
+// 放射状宇宙スキルツリー共通レンダラー（転生タブ＆昇天オーバーレイ両用）
+function renderRadialTree(containerEl, onUpdate) {
+  if (!containerEl) return;
+  const linesSvg = HEAVENLY_SKILLS.filter(s => s.req).map(sk => {
+    const parent = HEAVENLY_SKILLS.find(p => p.id === sk.req);
+    if (!parent) return '';
+    const active = hasH(parent.id);
+    const bought = hasH(sk.id);
+    const color = bought ? '#ffd54f' : active ? '#4fc3f7' : '#37474f';
+    const dash = active ? '' : 'stroke-dasharray="5 5"';
+    return `<line x1="${parent.x}%" y1="${parent.y}%" x2="${sk.x}%" y2="${sk.y}%" stroke="${color}" stroke-width="${bought ? 3.5 : 2}" ${dash} />`;
+  }).join('');
+
+  const nodesHtml = HEAVENLY_SKILLS.map(sk => {
+    const bought = hasH(sk.id);
+    const unlocked = !sk.req || hasH(sk.req);
+    const cls = bought ? 'bought' : unlocked ? '' : 'locked';
+    return `
+      <div class="radial-node ${cls}" data-id="${sk.id}" style="left:${sk.x}%;top:${sk.y}%;" title="${sk.desc}">
+        <div class="radial-node-icon">${getArtSVG(sk.art || 'star')}</div>
+        <b style="color:${bought ? '#ffd54f' : '#fff'};">${sk.name}</b><br>
+        <span style="color:#81d4fa;font-weight:bold;">${bought ? '習得済' : sk.cost + ' チップ'}</span>
+        <p style="margin-top:2px;font-size:0.62rem;color:#cfd8dc;line-height:1.25;">${sk.desc}</p>
+      </div>
+    `;
+  }).join('');
+
+  containerEl.innerHTML = `<svg class="radial-lines">${linesSvg}</svg>${nodesHtml}`;
+  containerEl.querySelectorAll('.radial-node').forEach(node => {
+    node.onclick = () => {
+      const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
+      if (!sk) return;
+      const bought = hasH(sk.id);
+      const unlocked = !sk.req || hasH(sk.req);
+      if (bought || !unlocked) return;
+      if (state.chips < sk.cost) return toast('ヘブンリーチップスが足りません！');
+      state.chips -= sk.cost;
+      state.heavenlyBought.push(sk.id);
+      saveGame();
+      toast(`天界スキル「${sk.name}」を習得！`);
+      if (typeof onUpdate === 'function') onUpdate();
+    };
+  });
+}
+
 function renderAllViews() {
   const ring = document.getElementById('cursor-ring');
   const cCount = Math.min(36, getBldCount(state, 'cursor'));
@@ -104,6 +149,7 @@ function renderAllViews() {
     const row = document.createElement('div'); row.className = 'show-row';
     const artUnit = `<span style="display:inline-block;width:28px;height:28px;">${getArtSVG(b.id)}</span>`;
     row.innerHTML = `<div class="show-head"><span>${b.name} Lv.${b.lv} (${b.count})</span><button class="lv-up-btn" ${state.sugarLumps < b.lv ? 'disabled' : ''}>砂糖玉${b.lv}個でLvUP</button></div><div class="show-icons">${artUnit.repeat(Math.min(22, b.count))}</div>`;
+    row.querySelector('button').tabIndex = -1;
     row.querySelector('button').onclick = () => {
       if (state.sugarLumps >= b.lv) { state.sugarLumps -= b.lv; b.lv++; saveGame(); toast(`${b.name} が Lv.${b.lv} に上昇！(効率+15%)`); renderAllViews(); }
     };
@@ -111,8 +157,8 @@ function renderAllViews() {
   });
 
   const sBar = document.getElementById('seed-bar');
-  sBar.innerHTML = SEEDS.map(s => `<button class="seed-btn ${state.selectedSeed === s.id ? 'active' : ''}" data-id="${s.id}">${s.name} (${fmt(s.cost)})</button>`).join('');
-  sBar.querySelectorAll('button').forEach(btn => btn.onclick = () => { state.selectedSeed = btn.dataset.id; renderAllViews(); });
+  sBar.innerHTML = SEEDS.map(s => `<button class="seed-btn ${state.selectedSeed === s.id ? 'active' : ''}" data-id="${s.id}" tabindex="-1">${s.name} (${fmt(s.cost)})</button>`).join('');
+  sBar.querySelectorAll('button').forEach(btn => btn.onclick = () => { state.selectedSeed = btn.dataset.id; saveGame(); renderAllViews(); });
 
   const gGrid = document.getElementById('garden-grid'); gGrid.innerHTML = '';
   const hasFarm = getBldCount(state, 'farm') > 0;
@@ -129,31 +175,27 @@ function renderAllViews() {
     } else {
       const seed = SEEDS.find(x => x.id === plot.id);
       const ready = plot.sec <= 0;
-      cell.innerHTML = `<div style="width:26px;height:26px;">${getArtSVG('farm')}</div><span>${ready ? '収穫！' : plot.sec + '秒'}</span>`;
+      cell.innerHTML = `<div style="width:26px;height:26px;">${getArtSVG(seed.art || 'farm')}</div><span>${ready ? '収穫！' : plot.sec + '秒'}</span>`;
       if (ready) cell.onclick = () => {
         const rew = Math.max(seed.cost * 2, getTotalCpS() * seed.rewardMult);
         state.cookies += rew; state.totalCookies += rew; state.garden[i] = null;
-        if (seed.id === 'clover') { cpsMult = 7; buffSec = 40; document.getElementById('buff-bar').classList.remove('hidden'); }
+        if (seed.id === 'clover') {
+          cpsMult = 7; buffSec = 40;
+          document.getElementById('buff-name').textContent = 'クローバーフィーバー（CpS 7倍）';
+          document.getElementById('buff-bar').classList.remove('hidden');
+        }
         saveGame(); toast(`${seed.name}を収穫！ +${fmt(rew)} クッキー！`); renderAllViews();
       };
     }
     gGrid.appendChild(cell);
   });
 
-  const tree = document.getElementById('heavenly-tree'); tree.innerHTML = '';
-  HEAVENLY_SKILLS.forEach(sk => {
-    const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
-    const node = document.createElement('div');
-    node.className = `h-node ${bought ? 'bought' : unlocked ? '' : 'locked'}`;
-    node.innerHTML = `<b>${sk.name}</b><br><span style="color:#ffd54f;">必要: ${sk.cost} チップ</span><p style="margin-top:3px;color:#cfd8dc;">${sk.desc}</p>`;
-    node.onclick = () => {
-      if (bought || !unlocked || state.chips < sk.cost) return;
-      state.chips -= sk.cost; state.heavenlyBought.push(sk.id);
-      saveGame(); toast(`天界スキル「${sk.name}」を習得！`); renderAllViews();
-    };
-    tree.appendChild(node);
+  renderRadialTree(document.getElementById('heavenly-tree'), () => {
+    renderAllViews();
+    updateUI();
   });
 }
+
 function renderStore() {
   const upGrid = document.getElementById('upgrade-grid'); upGrid.innerHTML = '';
   UPGRADES.forEach(u => {
@@ -180,7 +222,7 @@ function renderStore() {
     const row = document.createElement('div');
     row.className = 'bld-row'; row.id = `bld-${b.id}`;
     row.title = `${b.name}: ${b.desc}`;
-    row.innerHTML = `<div class="bld-left"><div class="bld-icon" style="width:38px;height:38px;">${getArtSVG(b.id)}</div><div><div class="bld-name">${b.name}</div><div class="bld-cost">0</div></div></div><div class="bld-count">${b.count}</div>`;
+    row.innerHTML = `<div class="bld-left"><div class="bld-icon">${getArtSVG(b.id)}</div><div><div class="bld-name">${b.name}</div><div class="bld-cost">0</div></div></div><div class="bld-count">${b.count}</div>`;
     row.onclick = () => {
       const cost = getBldCost(b, multMode);
       if (state.cookies < cost) return;
@@ -198,7 +240,7 @@ function checkAchievements() {
       state.unlockedAchs.push(a.id); toast(`実績解除: ${a.name}`); added = true;
     }
   });
-  if (added) {
+  if (added || !document.getElementById('ach-grid').innerHTML) {
     const pct = Math.round((state.unlockedAchs.length / ACHIEVEMENTS.length) * 100);
     document.getElementById('ach-count').textContent = state.unlockedAchs.length;
     document.getElementById('milk-pct').textContent = pct;
@@ -271,7 +313,7 @@ bigCookieBtn.innerHTML = getCookieSVG(false);
 bigCookieBtn.tabIndex = -1;
 bigCookieBtn.onclick = (e) => {
   bigCookieBtn.blur();
-  if (e.detail === 0) return;
+  if (!e.isTrusted || e.detail === 0) return;
   const p = getClickPower();
   state.cookies += p; state.totalCookies += p; state.clicks++;
   spawnMiniCookie(e.clientX, e.clientY);
@@ -302,41 +344,23 @@ document.getElementById('feed-dragon-btn').onclick = () => {
   }
 };
 
-// 本家クッキークリッカー風：宇宙空間の昇天オーバーレイ画面
+// 昇天フルスクリーン宇宙空間の放射状スキルツリー
 function openCosmicAscension() {
   const overlay = document.createElement('div');
   overlay.className = 'ascend-overlay';
   const renderCosmic = () => {
-    const tiers = [
-      HEAVENLY_SKILLS.filter(s => !s.req),
-      HEAVENLY_SKILLS.filter(s => s.req === 'h_legacy'),
-      HEAVENLY_SKILLS.filter(s => s.req !== null && s.req !== 'h_legacy')
-    ];
     overlay.innerHTML = `
       <div class="ascend-header">
         <h2>🌌 天界のベーカリーへ昇天</h2>
-        <div class="ascend-chips">所持ヘブンリーチップス: ${fmt(state.chips)} 枚 ｜ 名声レベル: ${fmt(state.prestige)} (+${fmt(state.prestige * 10)}%)</div>
+        <div class="ascend-chips">所持ヘブンリーチップス: ${fmt(state.chips)} 枚 ｜ 名声レベル: ${fmt(state.prestige)} (+${fmt(state.prestige * 10 + (hasH('h_legacy') ? 25 : 0))}%)</div>
       </div>
-      <div class="constellation-map">
-        ${tiers.map(tier => `<div class="tree-tier">${tier.map(sk => {
-          const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
-          return `<div class="star-node ${bought ? 'bought' : unlocked ? '' : 'locked'}" data-id="${sk.id}"><b>${bought ? '🌟' : unlocked ? '✨' : '🔒'} ${sk.name}</b><br><span style="color:#ffd54f;">${sk.cost} チップ</span><p style="margin-top:4px;font-size:0.7rem;color:#cfd8dc;">${sk.desc}</p></div>`;
-        }).join('')}</div>`).join('')}
-      </div>
-      <button class="reincarnate-btn" id="reincarnate-go">✨ 生まれ変わる（Reincarnate）</button>
+      <div id="cosmic-radial-map" class="radial-cosmic-stage" style="max-width:680px;height:520px;width:96%;"></div>
+      <button class="reincarnate-btn" id="reincarnate-go" tabindex="-1">✨ 生まれ変わる（Reincarnate）</button>
     `;
-    overlay.querySelectorAll('.star-node').forEach(node => {
-      node.onclick = () => {
-        const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
-        const bought = hasH(sk.id), unlocked = !sk.req || hasH(sk.req);
-        if (bought || !unlocked || state.chips < sk.cost) return;
-        state.chips -= sk.cost; state.heavenlyBought.push(sk.id);
-        saveGame(); renderCosmic();
-      };
-    });
+    renderRadialTree(overlay.querySelector('#cosmic-radial-map'), renderCosmic);
     overlay.querySelector('#reincarnate-go').onclick = () => {
       overlay.remove();
-      renderStore(); renderAllViews(); updateUI();
+      saveGame(); renderStore(); renderAllViews(); updateUI();
       toast('天界の力を宿して新たに転生しました！');
     };
   };
@@ -394,6 +418,7 @@ document.getElementById('reset-btn').onclick = () => {
   if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave_v3'); location.reload(); }
 };
 window.addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
 loadGame();
 renderStore(); renderAllViews(); checkAchievements(); updateUI();
@@ -429,7 +454,8 @@ setInterval(() => {
     const gc = document.createElement('div'); gc.className = 'golden-cookie'; gc.innerHTML = getCookieSVG(true);
     gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
     gc.style.top = `${Math.random() * (window.innerHeight - 120) + 30}px`;
-    gc.onclick = () => {
+    gc.onclick = (e) => {
+      if (!e.isTrusted || e.detail === 0) return;
       gc.remove(); state.goldenClicks++; checkAchievements();
       const durMult = hasH('h_golden') ? 1.3 : 1;
       const r = Math.random();
@@ -460,8 +486,17 @@ setInterval(() => {
   saveGame();
 }, 4000);
 
+// Tab + Enter / Space キーによる連打チートを完全禁止
 document.querySelectorAll('button').forEach(b => b.tabIndex = -1);
 window.addEventListener('keydown', e => {
-  if (['Tab', 'Enter', ' '].includes(e.key) && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
+  if (['Tab', 'Enter', ' '].includes(e.key) && document.activeElement?.tagName !== 'INPUT') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
 }, true);
-document.addEventListener('click', e => { if (e.detail === 0) e.stopImmediatePropagation(); }, true);
+document.addEventListener('click', e => {
+  if (!e.isTrusted || e.detail === 0) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+}, true);
