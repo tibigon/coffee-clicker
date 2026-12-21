@@ -1,7 +1,7 @@
 // GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（平文メアド完全削除版）
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
-  const NPOINT_URL = ' https://api.npoint.io/314fb48f4f6d6d515d08';
+  const NPOINT_URL = 'https://api.npoint.io/314fb48f4f6d6d515d08';
 
   async function sha256(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str.trim().toLowerCase()));
@@ -45,17 +45,17 @@
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #5c3a1e;padding-bottom:8px;">
         <h3 id="net-title" style="color:#ffd54f;font-size:0.95rem;">🌐 オンラインプレイヤー一覧</h3>
         <div style="display:flex;gap:6px;">
-          <button id="email-auth-btn" style="background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:0.7rem;">オーナー認証</button>
-          <button id="net-close" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:3px 10px;border-radius:6px;cursor:pointer;">閉じる</button>
+          <button id="email-auth-btn" tabindex="-1" style="background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:0.7rem;">オーナー認証</button>
+          <button id="net-close" tabindex="-1" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:3px 10px;border-radius:6px;cursor:pointer;">閉じる</button>
         </div>
       </div>
       <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;">
         <input id="my-name-in" value="${myName}" style="padding:4px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
-        <button id="my-name-save" style="padding:4px 8px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
+        <button id="my-name-save" tabindex="-1" style="padding:4px 8px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
         <div id="admin-tools" style="display:none;gap:5px;">
-          <button class="q-c" data-c="100000000">+1億</button>
-          <button class="q-c" data-c="sugar">砂糖玉+50</button>
-          <button class="q-c" data-c="fever">7倍フィーバー</button>
+          <button class="q-c" data-c="100000000" tabindex="-1">+1億</button>
+          <button class="q-c" data-c="sugar" tabindex="-1">砂糖玉+50</button>
+          <button class="q-c" data-c="fever" tabindex="-1">7倍フィーバー</button>
         </div>
       </div>
       <div id="player-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
@@ -77,6 +77,7 @@
       toast('メールアドレスが一致しません');
     }
   };
+
   document.getElementById('my-name-save').onclick = () => {
     const v = document.getElementById('my-name-in').value.trim();
     if (v) {
@@ -91,8 +92,13 @@
     b.onclick = () => {
       if (isAdmin !== true) return;
       if (b.dataset.c === 'sugar') state.sugarLumps += 50;
-      else if (b.dataset.c === 'fever') { cpsMult = 7; buffSec = 77; document.getElementById('buff-bar').classList.remove('hidden'); }
-      else { state.cookies += 100000000; state.totalCookies += 100000000; }
+      else if (b.dataset.c === 'fever') {
+        cpsMult = 7; buffSec = 77;
+        document.getElementById('buff-name').textContent = '管理者フィーバー（CpS 7倍）';
+        document.getElementById('buff-bar').classList.remove('hidden');
+      } else {
+        state.cookies += 100000000; state.totalCookies += 100000000;
+      }
       if (typeof saveGame === 'function') saveGame();
       updateUI(); toast('管理者バフを適用しました');
     };
@@ -119,9 +125,9 @@
       row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:${p.banned ? '#3b0d0d' : '#2c1a0e'};border:1px solid ${p.banned ? '#ff5252' : '#5c3a1e'};border-radius:8px;font-size:0.8rem;`;
       const adminBtns = admin ? `
         <div style="display:flex;gap:4px;">
-          <button class="v-btn" style="padding:4px 7px;background:#1b3652;color:#fff;border:1px solid #4fc3f7;border-radius:5px;cursor:pointer;font-size:0.72rem;">閲覧</button>
-          <button class="d-btn" style="padding:4px 7px;background:#4e342e;color:#ffcc80;border:1px solid #ff9800;border-radius:5px;cursor:pointer;font-size:0.72rem;">削除</button>
-          <button class="b-btn" style="padding:4px 7px;background:${p.banned ? '#2e7d32' : '#b71c1c'};color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.72rem;">${p.banned ? '解除' : 'BAN'}</button>
+          <button class="v-btn" tabindex="-1" style="padding:4px 7px;background:#1b3652;color:#fff;border:1px solid #4fc3f7;border-radius:5px;cursor:pointer;font-size:0.72rem;">閲覧</button>
+          <button class="d-btn" tabindex="-1" style="padding:4px 7px;background:#4e342e;color:#ffcc80;border:1px solid #ff9800;border-radius:5px;cursor:pointer;font-size:0.72rem;">削除</button>
+          <button class="b-btn" tabindex="-1" style="padding:4px 7px;background:${p.banned ? '#2e7d32' : '#b71c1c'};color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.72rem;">${p.banned ? '解除' : 'BAN'}</button>
         </div>` : '';
 
       row.innerHTML = `
@@ -152,7 +158,7 @@
     const det = document.getElementById('player-detail');
     det.style.display = 'block';
     const bStr = p.blds ? Object.entries(p.blds).map(([k, v]) => `${k}: ${v}`).join(' / ') : 'なし';
-    det.innerHTML = `<b>🔍 ${p.name}</b> (ID: ${p.id})<br>所持クッキー: <b style="color:#ffd54f;">${fmt(p.cookies || 0)}</b><br>施設: ${bStr}<br><div style="margin-top:6px;display:flex;gap:5px;"><input id="set-v" type="number" placeholder="変更後のクッキー数" style="flex:1;padding:4px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:4px;"><button id="set-go" style="padding:4px 10px;background:#ffd54f;color:#000;font-weight:bold;border:none;border-radius:4px;cursor:pointer;">書き換え</button></div>`;
+    det.innerHTML = `<b>🔍 ${p.name}</b> (ID: ${p.id})<br>所持クッキー: <b style="color:#ffd54f;">${fmt(p.cookies || 0)}</b><br>施設: ${bStr}<br><div style="margin-top:6px;display:flex;gap:5px;"><input id="set-v" type="number" placeholder="変更後のクッキー数" style="flex:1;padding:4px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:4px;"><button id="set-go" tabindex="-1" style="padding:4px 10px;background:#ffd54f;color:#000;font-weight:bold;border:none;border-radius:4px;cursor:pointer;">書き換え</button></div>`;
     document.getElementById('set-go').onclick = async () => {
       const val = Number(document.getElementById('set-v').value);
       if (isNaN(val) || val < 0) return;
