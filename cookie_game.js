@@ -137,8 +137,7 @@ function spawnGoldenCookie() {
   const gc = document.createElement('div'); gc.className = 'golden-cookie'; gc.innerHTML = getCookieSVG(true);
   gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
   gc.style.top = `${Math.random() * (window.innerHeight - 120) + 30}px`;
-  gc.onclick = (e) => {
-    if (!e.isTrusted || e.detail === 0) return;
+  gc.onclick = () => {
     gc.remove(); state.goldenClicks++; checkAchievements();
     const durMult = 1 + hb.golden;
     const r = Math.random();
@@ -162,7 +161,6 @@ function spawnGoldenCookie() {
   document.body.appendChild(gc); setTimeout(() => { if (gc.parentNode) gc.remove(); }, 12000);
 }
 
-// 301スキル対応：超高速ビューポート・カリング＋ドラッグ＆ズーム宇宙スキルツリー
 function mountCosmicTree(containerEl, onSkillBought) {
   if (!containerEl) return;
   let scale = 0.68;
@@ -280,9 +278,7 @@ function mountCosmicTree(containerEl, onSkillBought) {
   requestAnimationFrame(centerMap);
 }
 
-// やりこみタブ（グリモア・パンテオン・ダンジョン・季節）の描画
 function renderEndgameTab() {
-  // 1. グリモア呪文
   const spGrid = document.getElementById('spell-grid');
   if (spGrid) {
     spGrid.innerHTML = GRIMOIRE_SPELLS.map(sp => `
@@ -326,7 +322,6 @@ function renderEndgameTab() {
     });
   }
 
-  // 2. パンテオン神殿
   const pSlots = document.getElementById('pantheon-slots');
   const pGods = document.getElementById('pantheon-gods');
   if (pSlots && pGods) {
@@ -372,7 +367,6 @@ function renderEndgameTab() {
     });
   }
 
-  // 3. クッキーダンジョン＆古代レリック
   const dBattle = document.getElementById('dungeon-battle');
   const rGrid = document.getElementById('relic-grid');
   if (dBattle && rGrid) {
@@ -393,8 +387,7 @@ function renderEndgameTab() {
       <div class="hp-bar-bg"><div class="hp-bar-fill" style="width:${hpPct}%;"></div></div>
       <button id="dungeon-strike-btn" class="lv-up-btn" style="margin-top:4px;padding:4px 12px;" tabindex="-1">⚔️ 追撃アタック！（クリックで追加ダメージ）</button>
     `;
-    dBattle.querySelector('#dungeon-strike-btn').onclick = (e) => {
-      if (!e.isTrusted || e.detail === 0) return;
+    dBattle.querySelector('#dungeon-strike-btn').onclick = () => {
       damageDungeonEnemy(atk * 2);
     };
 
@@ -405,7 +398,6 @@ function renderEndgameTab() {
     }).join('');
   }
 
-  // 4. 季節イベント切り替え
   const sBar = document.getElementById('season-bar');
   const sGrid = document.getElementById('season-cookies');
   if (sBar && sGrid) {
@@ -675,17 +667,20 @@ function spawnMiniCookie(x, y) {
   setTimeout(() => mc.remove(), 700);
 }
 
+// オートクリッカー完全許可（マウス・タッチ・連打ツール・プログラム連打すべて受付）
 const bigCookieBtn = document.getElementById('big-cookie');
 bigCookieBtn.innerHTML = getCookieSVG(false);
 bigCookieBtn.tabIndex = -1;
 bigCookieBtn.onclick = (e) => {
   bigCookieBtn.blur();
-  if (!e.isTrusted || e.detail === 0) return;
+  const rect = bigCookieBtn.getBoundingClientRect();
+  const cx = (e && e.clientX) ? e.clientX : (rect.left + rect.width / 2);
+  const cy = (e && e.clientY) ? e.clientY : (rect.top + rect.height / 2);
   const p = getClickPower();
   state.cookies += p; state.totalCookies += p; state.clicks++;
-  spawnMiniCookie(e.clientX, e.clientY);
+  spawnMiniCookie(cx, cy);
   const pop = document.createElement('div'); pop.className = 'pop-text'; pop.textContent = `+${fmt(p)}`;
-  pop.style.left = `${e.clientX - 20}px`; pop.style.top = `${e.clientY - 25}px`;
+  pop.style.left = `${cx - 20}px`; pop.style.top = `${cy - 25}px`;
   document.body.appendChild(pop); setTimeout(() => pop.remove(), 900);
   checkAchievements(); updateUI();
 };
@@ -822,7 +817,6 @@ setInterval(() => {
   state.garden.forEach(p => { if (p && p.sec > 0) { p.sec--; if (p.sec === 0) gChanged = true; } });
   if (gChanged) renderAllViews();
 
-  // ダンジョン自動戦闘
   const totalBlds = state.blds.reduce((s, b) => s + b.count, 0);
   const atk = Math.max(5, Math.floor((10 + totalBlds * 2 + state.dragonLv * 40) * cycl));
   damageDungeonEnemy(atk);
@@ -849,15 +843,10 @@ setInterval(() => {
   saveGame();
 }, 4000);
 
+// キーボードのTab+Enter/Space誤爆のみ防止（オートクリッカーのクリックイベントはすべて許可）
 document.querySelectorAll('button').forEach(b => b.tabIndex = -1);
 window.addEventListener('keydown', e => {
   if (['Tab', 'Enter', ' '].includes(e.key) && document.activeElement?.tagName !== 'INPUT') {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  }
-}, true);
-document.addEventListener('click', e => {
-  if (!e.isTrusted || e.detail === 0) {
     e.preventDefault();
     e.stopImmediatePropagation();
   }
