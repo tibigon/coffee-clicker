@@ -323,3 +323,21 @@ function getBldCount(s, id) {
   const b = s.blds.find(x => x.id === id);
   return b ? b.count : 0;
 }
+// 11. クッキークラフト素材（4種）＆ 神話装備（8種・各Lv10まで強化可能）
+const CRAFT_MATERIALS = [
+  { id: 'm_sugar', name: '✨ 星屑シュガー' },
+  { id: 'm_cacao', name: '🍫 深淵カカオ' },
+  { id: 'm_butter', name: '🧈 黄金バター' },
+  { id: 'm_scale', name: '🐉 聖龍の鱗' }
+];
+
+const CRAFT_ITEMS = [
+  { id: 'eq_pin', name: '神話の麺棒', cost: { m_sugar: 3, m_cacao: 2 }, cpsAdd: 0.25, clickAdd: 0.5, desc: 'Lvごとに 全CpS +25% ＆ クリック力 +50%' },
+  { id: 'eq_gloves', name: '覇王のミトン', cost: { m_cacao: 4, m_butter: 2 }, cpsAdd: 0.15, clickAdd: 1.0, desc: 'Lvごとに クリック力 +100% ＆ 全CpS +15%' },
+  { id: 'eq_oven', name: '次元炉心オーブン', cost: { m_sugar: 5, m_butter: 4 }, cpsAdd: 0.5, clickAdd: 0.2, desc: 'Lvごとに 全CpS +50% ＆ クリック力 +20%' },
+  { id: 'eq_boots', name: '疾風のランナーブーツ', cost: { m_sugar: 4, m_scale: 1 }, cpsAdd: 0.3, clickAdd: 0.4, desc: 'Lvごとに 2Dランナー報酬2倍 ＆ 全CpS +30%' },
+  { id: 'eq_dice', name: '運命の黄金ダイス', cost: { m_butter: 5, m_scale: 2 }, cpsAdd: 0.35, clickAdd: 0.35, desc: 'Lvごとに スロット当選率UP ＆ 全CpS +35%' },
+  { id: 'eq_crown', name: 'クッキー皇帝の王冠', cost: { m_sugar: 8, m_cacao: 8, m_scale: 3 }, cpsAdd: 0.8, clickAdd: 0.8, desc: 'Lvごとに 全CpS +80% ＆ クリック力 +80%' },
+  { id: 'eq_heart', name: '聖龍の心臓炉', cost: { m_butter: 10, m_scale: 5 }, cpsAdd: 1.2, clickAdd: 0.5, desc: 'Lvごとに 全CpS +120% ＆ クリック力 +50%' },
+  { id: 'eq_genesis', name: '創世のオムニバース釜', cost: { m_sugar: 15, m_cacao: 15, m_butter: 15, m_scale: 8 }, cpsAdd: 2.5, clickAdd: 2.5, desc: 'Lvごとに 全CpS +250% ＆ クリック力 +250%' }
+];
