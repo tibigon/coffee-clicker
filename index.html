@@ -42,8 +42,10 @@
         <button class="nav-tab active" data-tab="view-main">🏭 施設一覧</button>
         <button class="nav-tab" data-tab="view-garden">🌾 農園・ドラゴン</button>
         <button class="nav-tab" data-tab="view-endgame">⚔️ 魔導書・神殿・冒険</button>
+        <button class="nav-tab" data-tab="view-arcade">🎮 2Dゲーム・スロット・錬成</button>
         <button class="nav-tab" data-tab="view-stats">📊 統計・実績 (<span id="ach-count">0/54</span>)</button>
         <button class="nav-tab" data-tab="view-legacy">👼 転生ツリー (<span id="heavenly-chips">0</span>)</button>
+        <button id="sound-btn" class="nav-tab">🔊 音ON</button>
         <button id="save-btn" class="nav-tab">💾 保存</button>
         <button id="reset-btn" class="nav-tab danger">🗑️ 初期化</button>
       </div>
@@ -76,9 +78,8 @@
         </div>
       </div>
 
-      <!-- タブ3：新やりこみ（グリモア呪文・パンテオン神殿・クッキーダンジョン・季節イベント） -->
+      <!-- タブ3：魔導書・神殿・ダンジョン・季節イベント -->
       <div id="view-endgame" class="center-body hidden">
-        <!-- 1. グリモア魔導書 -->
         <div class="sub-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <h3>🔮 魔導書グリモア（呪文詠唱）</h3>
@@ -88,7 +89,6 @@
           <div id="spell-grid" class="spell-grid"></div>
         </div>
 
-        <!-- 2. 神殿パンテオン -->
         <div class="sub-card" style="margin-top:10px;">
           <h3>⛩️ パンテオン（守護神スロット配置）</h3>
           <p class="small-note">神を選んで台座（ダイヤモンド＝最強 / ルビー＝中 / ジェイド＝弱）にセット！</p>
@@ -96,7 +96,6 @@
           <div id="pantheon-gods" class="pantheon-gods"></div>
         </div>
 
-        <!-- 3. クッキーダンジョン＆古代レリック -->
         <div class="sub-card" style="margin-top:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <h3>⚔️ クッキーダンジョン（自動探索＆レリック収集）</h3>
@@ -107,7 +106,6 @@
           <div id="relic-grid" class="relic-grid"></div>
         </div>
 
-        <!-- 4. 季節イベント切り替え -->
         <div class="sub-card" style="margin-top:10px;">
           <h3>🎃 季節イベント切り替え（限定クッキー全20種）</h3>
           <div id="season-bar" class="seed-bar"></div>
@@ -115,14 +113,65 @@
         </div>
       </div>
 
-      <!-- タブ4：統計と実績メダル -->
+      <!-- タブ4：新追加（2Dアクション「クッキーランナー」・スロットマシン・クッキークラフト錬成） -->
+      <div id="view-arcade" class="center-body hidden">
+        <!-- 1. 本格2D横スクロールアクションゲーム -->
+        <div class="sub-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <h3>🎮 2Dアクション「クッキーランナー」（2段ジャンプ対応！）</h3>
+            <span id="run-best-label" style="color:#ffd54f;font-weight:bold;font-size:0.78rem;">最高記録: 0m (全CpS +0%)</span>
+          </div>
+          <p class="small-note">画面クリック（またはタップ）でジャンプ！空中でもう1回押すと2段ジャンプ！障害物を避けてコイン＆レア素材をゲット！</p>
+          <div class="runner-wrap">
+            <canvas id="runner-canvas" width="560" height="210"></canvas>
+            <div id="runner-overlay" class="runner-overlay">
+              <div style="font-size:1.1rem;font-weight:900;color:#ffd54f;margin-bottom:6px;">🏃‍♂️ COOKIE RUNNER 2D</div>
+              <div id="runner-last-res" style="font-size:0.78rem;color:#e0f7fa;margin-bottom:8px;">障害物を飛び越えて走ろう！</div>
+              <button id="runner-start-btn" class="ascend-btn" tabindex="-1">▶ ゲームスタート</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 3リール回転式クッキースロットマシン -->
+        <div class="sub-card" style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <h3>🎰 クッキースロットマシン（777で賭け金500倍＋77倍フィーバー！）</h3>
+            <span id="slot-bet-label" style="color:#81c784;font-weight:bold;font-size:0.78rem;">賭け金: 0</span>
+          </div>
+          <div class="slot-bet-bar">
+            <button class="slot-bet-btn active" data-pct="0.01" tabindex="-1">1%賭け</button>
+            <button class="slot-bet-btn" data-pct="0.1" tabindex="-1">10%賭け</button>
+            <button class="slot-bet-btn" data-pct="0.5" tabindex="-1">50%賭け</button>
+            <button class="slot-bet-btn" data-pct="1" tabindex="-1">全額(ALL IN)</button>
+          </div>
+          <div class="slot-machine">
+            <div class="slot-reels">
+              <div class="slot-reel" id="reel-0">🍪</div>
+              <div class="slot-reel" id="reel-1">🍪</div>
+              <div class="slot-reel" id="reel-2">🍪</div>
+            </div>
+            <button id="slot-spin-btn" class="ascend-btn" style="margin-top:8px;width:100%;" tabindex="-1">🎰 スロットを回す！</button>
+            <div id="slot-msg" style="margin-top:6px;font-size:0.76rem;color:#ffe0b2;text-align:center;">777＝500倍 ／ 👑👑👑＝100倍 ／ 💎💎💎＝天界チップ+5 ／ 🍬🍬🍬＝砂糖玉+3</div>
+          </div>
+        </div>
+
+        <!-- 3. 本家に無いオリジナル要素「クッキークラフト（素材合成＆伝説装備錬成）」 -->
+        <div class="sub-card" style="margin-top:10px;">
+          <h3>🔨 クッキークラフト（素材収集＆神話装備錬成）</h3>
+          <p class="small-note">2Dランナー・スロット・クリックで素材を集めて、永続バフ付きの伝説装備をクラフト＆限界突破！</p>
+          <div id="mat-bar" class="mat-bar"></div>
+          <div id="craft-grid" class="craft-grid"></div>
+        </div>
+      </div>
+
+      <!-- タブ5：統計と実績メダル -->
       <div id="view-stats" class="center-body hidden">
         <div class="stats-panel" id="stats-box"></div>
         <h3 class="sec-title">🏆 解除した実績（解除するほどミルクが変化しCpSが上昇！）</h3>
         <div id="ach-grid" class="ach-grid"></div>
       </div>
 
-      <!-- タブ5：転生＆天界スキルツリー -->
+      <!-- タブ6：転生＆天界スキルツリー -->
       <div id="view-legacy" class="center-body hidden">
         <div class="legacy-box">
           <h3>👼 天界への昇天（転生）＆ 放射状星座スキルツリー</h3>
