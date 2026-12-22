@@ -1,3 +1,41 @@
+// 🔊 Web Audio API サウンドエンジン（音声ファイル不要・完全プログラム合成）
+let soundEnabled = localStorage.getItem('cc_sound') !== 'off';
+let audioCtx = null;
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const tone = (freq, endFreq, dur, wave = 'sine', vol = 0.12, delay = 0) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + delay);
+      if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + delay + dur);
+      gain.gain.setValueAtTime(vol, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur);
+    };
+
+    if (type === 'click') tone(520 + Math.random() * 140, 260, 0.055, 'triangle', 0.09);
+    else if (type === 'buy') { tone(440, 660, 0.08, 'sine', 0.11); tone(660, 880, 0.1, 'sine', 0.11, 0.06); }
+    else if (type === 'golden') { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.05, 0.16, 'sine', 0.13, i * 0.07)); }
+    else if (type === 'spell') { tone(300, 900, 0.28, 'sawtooth', 0.09); }
+    else if (type === 'jump') { tone(260, 580, 0.14, 'square', 0.07); }
+    else if (type === 'coin') { tone(987, 1318, 0.11, 'sine', 0.09); }
+    else if (type === 'hit') { tone(180, 55, 0.25, 'sawtooth', 0.14); }
+    else if (type === 'reel') { tone(320, 220, 0.05, 'triangle', 0.07); }
+    else if (type === 'jackpot') { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.15, i * 0.08)); }
+    else if (type === 'craft') { tone(330, 440, 0.1, 'square', 0.08); tone(554, 880, 0.2, 'triangle', 0.12, 0.1); }
+  } catch (e) {}
+}
+
 let state = {
   cookies: 0, totalCookies: 0, clicks: 0, goldenClicks: 0,
   prestige: 0, chips: 0, heavenlyBought: [],
@@ -9,6 +47,9 @@ let state = {
   selectedGod: null,
   dungeonFloor: 1, enemyHp: 100, enemyMaxHp: 100, relics: [],
   season: 'normal', seasonBought: [],
+  runnerBest: 0,
+  mats: { m_sugar: 0, m_cacao: 0, m_butter: 0, m_scale: 0 },
+  crafts: {},
   blds: JSON.parse(JSON.stringify(BUILDINGS))
 };
 let multMode = 1, cpsMult = 1, clickMult = 1, spellDiscountSec = 0, buffSec = 0;
@@ -49,6 +90,20 @@ function getRelicCpsBonus() {
     const r = RELICS.find(x => x.id === id);
     return sum + (r ? r.cpsBonus : 0);
   }, 0);
+}
+
+function getCraftBonuses() {
+  let cpsAdd = 0, clickAdd = 0;
+  if (typeof CRAFT_ITEMS !== 'undefined') {
+    CRAFT_ITEMS.forEach(it => {
+      const lv = (state.crafts && state.crafts[it.id]) || 0;
+      if (lv > 0) {
+        cpsAdd += it.cpsAdd * lv;
+        clickAdd += it.clickAdd * lv;
+      }
+    });
+  }
+  return { cpsAdd, clickAdd };
 }
 
 function getSeasonMult() {
@@ -94,6 +149,7 @@ function getTotalCpS() {
     totalBlds += b.count;
   });
   const hb = getHeavenlyBonuses();
+  const cb = getCraftBonuses();
   const selebr = 1 + getPantheonPower('g_selebr') * 0.4;
   const holo = 1 + getPantheonPower('g_holo') * 0.45;
   const milkB = 1 + state.unlockedAchs.length * 0.04 * (1 + hb.dragon * 0.5) * selebr;
@@ -101,15 +157,18 @@ function getTotalCpS() {
   const sugarB = 1 + Math.min(300, state.sugarLumps) * (hb.sugar * 0.15);
   const synB = 1 + totalBlds * (hb.cps * 0.002);
   const relicB = 1 + getRelicCpsBonus();
-  return total * milkB * presB * sugarB * synB * relicB * holo * getSeasonMult() * getDragonMult() * cpsMult;
+  const runB = 1 + (state.runnerBest || 0) * 0.002;
+  const craftB = 1 + cb.cpsAdd;
+  return total * milkB * presB * sugarB * synB * relicB * runB * craftB * holo * getSeasonMult() * getDragonMult() * cpsMult;
 }
 
 function getClickPower() {
   const hb = getHeavenlyBonuses();
+  const cb = getCraftBonuses();
   const godz = 1 + getPantheonPower('g_godz') * 1.5;
   const cMult = getBldMult('cursor');
   const dClick = state.dragonLv >= 4 ? 5 : state.dragonLv >= 2 ? 2 : 1;
-  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * (1 + hb.click) * godz * dClick * clickMult);
+  return Math.max(1, (1 * cMult + getTotalCpS() * 0.025) * (1 + hb.click) * (1 + cb.clickAdd) * godz * dClick * clickMult);
 }
 
 function getBldCost(bld, amt) {
@@ -131,6 +190,20 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2300);
 }
 
+function grantRandomMaterial(amt = 1) {
+  if (!state.mats) state.mats = { m_sugar: 0, m_cacao: 0, m_butter: 0, m_scale: 0 };
+  const keys = ['m_sugar', 'm_cacao', 'm_butter', 'm_scale'];
+  const weights = [0.38, 0.32, 0.20, 0.10];
+  const r = Math.random();
+  let acc = 0, chosen = 'm_sugar';
+  for (let i = 0; i < keys.length; i++) {
+    acc += weights[i];
+    if (r <= acc) { chosen = keys[i]; break; }
+  }
+  state.mats[chosen] = (state.mats[chosen] || 0) + amt;
+  return chosen;
+}
+
 function spawnGoldenCookie() {
   if (document.querySelector('.golden-cookie')) return;
   const hb = getHeavenlyBonuses();
@@ -138,14 +211,16 @@ function spawnGoldenCookie() {
   gc.style.left = `${Math.random() * (window.innerWidth - 100) + 20}px`;
   gc.style.top = `${Math.random() * (window.innerHeight - 120) + 30}px`;
   gc.onclick = () => {
+    playSound('golden');
     gc.remove(); state.goldenClicks++; checkAchievements();
+    grantRandomMaterial(1);
     const durMult = 1 + hb.golden;
     const r = Math.random();
     if (r < 0.45) {
       cpsMult = 7; buffSec = Math.floor(77 * durMult);
       document.getElementById('buff-name').textContent = 'フィーバー（CpS 7倍）';
       document.getElementById('buff-bar').classList.remove('hidden');
-      toast(`フィーバー！${buffSec}秒間、生産力7倍！`);
+      toast(`フィーバー！${buffSec}秒間、生産力7倍＋クラフト素材GET！`);
     } else if (r < 0.8) {
       clickMult = 777; buffSec = Math.floor(13 * durMult);
       document.getElementById('buff-name').textContent = 'クリックフレンジー（777倍）';
@@ -154,7 +229,7 @@ function spawnGoldenCookie() {
     } else {
       const bonus = Math.max(150, getTotalCpS() * 900 * (1 + hb.golden * 0.5));
       state.cookies += bonus; state.totalCookies += bonus;
-      toast(`ラッキー！+${fmt(bonus)} クッキー獲得！`);
+      toast(`ラッキー！+${fmt(bonus)} クッキー＆素材獲得！`);
     }
     saveGame(); updateUI();
   };
@@ -163,9 +238,7 @@ function spawnGoldenCookie() {
 
 function mountCosmicTree(containerEl, onSkillBought) {
   if (!containerEl) return;
-  let scale = 0.68;
-  let panX = 0, panY = 0;
-  let isDragging = false, startX = 0, startY = 0;
+  let scale = 0.68, panX = 0, panY = 0, isDragging = false, startX = 0, startY = 0;
 
   containerEl.className = 'radial-viewport';
   containerEl.innerHTML = `
@@ -197,7 +270,6 @@ function mountCosmicTree(containerEl, onSkillBought) {
   const renderVisible = () => {
     canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
     counterEl.textContent = `習得: ${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}`;
-
     const rect = containerEl.getBoundingClientRect();
     const vw = rect.width || 600, vh = rect.height || 500, pad = 260;
     const minX = (-panX) / scale - pad, maxX = (-panX + vw) / scale + pad;
@@ -232,6 +304,7 @@ function mountCosmicTree(containerEl, onSkillBought) {
         const sk = HEAVENLY_SKILLS.find(x => x.id === node.dataset.id);
         if (!sk || hasH(sk.id) || (sk.req && !hasH(sk.req))) return;
         if (state.chips < sk.cost) return toast('ヘブンリーチップスが足りません！');
+        playSound('buy');
         state.chips -= sk.cost;
         state.heavenlyBought.push(sk.id);
         saveGame();
@@ -277,7 +350,397 @@ function mountCosmicTree(containerEl, onSkillBought) {
   });
   requestAnimationFrame(centerMap);
 }
+// =========================================================
+// 🎮 2D横スクロールアクション「クッキーランナー」エンジン
+// =========================================================
+let runnerState = {
+  running: false, rafId: null,
+  playerY: 140, vy: 0, jumps: 0,
+  dist: 0, coins: 0, speed: 4.5,
+  obstacles: [], items: [], particles: [], spawnTimer: 0
+};
 
+function initRunnerGame() {
+  const canvas = document.getElementById('runner-canvas');
+  const startBtn = document.getElementById('runner-start-btn');
+  const overlay = document.getElementById('runner-overlay');
+  if (!canvas || !startBtn || !overlay) return;
+  const ctx = canvas.getContext('2d');
+
+  const jumpAction = () => {
+    if (!runnerState.running) return;
+    if (runnerState.jumps < 2) {
+      runnerState.vy = runnerState.jumps === 0 ? -9.8 : -8.5;
+      runnerState.jumps++;
+      playSound('jump');
+      for (let i = 0; i < 6; i++) {
+        runnerState.particles.push({
+          x: 70, y: runnerState.playerY + 28,
+          vx: -Math.random() * 3 - 1, vy: (Math.random() - 0.5) * 3,
+          life: 20, color: runnerState.jumps === 2 ? '#4fc3f7' : '#ffd54f'
+        });
+      }
+    }
+  };
+
+  canvas.onpointerdown = (e) => { e.preventDefault(); jumpAction(); };
+
+  startBtn.onclick = () => {
+    runnerState = {
+      running: true, rafId: null,
+      playerY: 145, vy: 0, jumps: 0,
+      dist: 0, coins: 0, speed: 4.6,
+      obstacles: [], items: [], particles: [], spawnTimer: 40
+    };
+    overlay.classList.add('hidden');
+    playSound('buy');
+    loopRunner();
+  };
+
+  function endRunner() {
+    runnerState.running = false;
+    if (runnerState.rafId) cancelAnimationFrame(runnerState.rafId);
+    playSound('hit');
+
+    const mDist = Math.floor(runnerState.dist);
+    const bootsLv = (state.crafts && state.crafts.eq_boots) || 0;
+    const rewardMult = 1 + bootsLv;
+    const reward = Math.max(500, Math.floor((mDist * 15 + runnerState.coins * 80 + getTotalCpS() * (mDist * 0.12)) * rewardMult));
+    state.cookies += reward;
+    state.totalCookies += reward;
+
+    let matMsg = '';
+    if (mDist >= 60 || runnerState.coins >= 5) {
+      const matId = grantRandomMaterial(1 + Math.floor(mDist / 150));
+      const mInfo = (typeof CRAFT_MATERIALS !== 'undefined') ? CRAFT_MATERIALS.find(x => x.id === matId) : null;
+      if (mInfo) matMsg = ` ＋ レア素材「${mInfo.name}」獲得！`;
+    }
+
+    if (mDist > (state.runnerBest || 0)) {
+      state.runnerBest = mDist;
+      toast(`🏆 新記録 ${mDist}m 達成！永続CpSボーナス上昇！`);
+    }
+
+    saveGame();
+    updateUI();
+    renderArcadeTab();
+
+    document.getElementById('runner-last-res').innerHTML =
+      `走行距離: <b style="color:#ffd54f;">${mDist}m</b> ｜ コイン: <b>${runnerState.coins}枚</b><br>獲得報酬: <b style="color:#81c784;">+${fmt(reward)} クッキー</b>${matMsg}`;
+    overlay.classList.remove('hidden');
+  }
+
+  function loopRunner() {
+    if (!runnerState.running) return;
+    const W = canvas.width, H = canvas.height, groundY = 175;
+
+    runnerState.dist += runnerState.speed * 0.12;
+    runnerState.speed = Math.min(10.5, 4.6 + runnerState.dist * 0.004);
+
+    // 物理演算
+    runnerState.vy += 0.55;
+    runnerState.playerY += runnerState.vy;
+    if (runnerState.playerY >= groundY - 30) {
+      runnerState.playerY = groundY - 30;
+      runnerState.vy = 0;
+      runnerState.jumps = 0;
+    }
+
+    // 障害物＆アイテム生成
+    runnerState.spawnTimer--;
+    if (runnerState.spawnTimer <= 0) {
+      const isTall = Math.random() < 0.35 && runnerState.dist > 50;
+      const obsH = isTall ? 46 : 28;
+      runnerState.obstacles.push({ x: W + 20, y: groundY - obsH, w: 22, h: obsH, tall: isTall });
+      runnerState.spawnTimer = Math.max(48, Math.floor(95 - runnerState.speed * 4 + Math.random() * 35));
+
+      // コイン・アイテム配置
+      const arcY = groundY - obsH - 42 - Math.random() * 25;
+      runnerState.items.push({ x: W + 26, y: arcY, r: 9, rare: Math.random() < 0.22 });
+    }
+
+    // 背景描画
+    ctx.fillStyle = '#0b192c';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#1e3a5f';
+    for (let i = 0; i < 6; i++) {
+      const sx = ((i * 110 - runnerState.dist * 4) % (W + 110) + (W + 110)) % (W + 110) - 20;
+      ctx.fillRect(sx, 25 + (i % 3) * 28, 3, 3);
+    }
+    // 地面
+    ctx.fillStyle = '#4e342e';
+    ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = '#8d6e63';
+    ctx.fillRect(0, groundY, W, 4);
+
+    // 障害物移動＆当たり判定
+    const px = 65, py = runnerState.playerY, pr = 15;
+    for (let i = runnerState.obstacles.length - 1; i >= 0; i--) {
+      const o = runnerState.obstacles[i];
+      o.x -= runnerState.speed;
+      ctx.fillStyle = o.tall ? '#d32f2f' : '#ff7043';
+      ctx.beginPath();
+      ctx.moveTo(o.x, o.y + o.h);
+      ctx.lineTo(o.x + o.w / 2, o.y);
+      ctx.lineTo(o.x + o.w, o.y + o.h);
+      ctx.closePath();
+      ctx.fill();
+
+      if (px + pr - 4 > o.x && px - pr + 4 < o.x + o.w && py + 30 - 3 > o.y) {
+        endRunner();
+        return;
+      }
+      if (o.x + o.w < -20) runnerState.obstacles.splice(i, 1);
+    }
+
+    // アイテム移動＆取得判定
+    for (let i = runnerState.items.length - 1; i >= 0; i--) {
+      const it = runnerState.items[i];
+      it.x -= runnerState.speed;
+      ctx.fillStyle = it.rare ? '#4fc3f7' : '#ffd54f';
+      ctx.beginPath();
+      ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const dx = px - it.x, dy = (py + 15) - it.y;
+      if (Math.hypot(dx, dy) < pr + it.r) {
+        playSound('coin');
+        runnerState.coins += it.rare ? 5 : 1;
+        if (it.rare) grantRandomMaterial(1);
+        runnerState.items.splice(i, 1);
+        continue;
+      }
+      if (it.x < -20) runnerState.items.splice(i, 1);
+    }
+
+    // パーティクル
+    for (let i = runnerState.particles.length - 1; i >= 0; i--) {
+      const pt = runnerState.particles[i];
+      pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, 4, 4);
+      if (pt.life <= 0) runnerState.particles.splice(i, 1);
+    }
+
+    // 勇者クッキー描画
+    ctx.fillStyle = '#d98a3c';
+    ctx.beginPath();
+    ctx.arc(px, py + 15, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#5d2e0a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#361808';
+    ctx.fillRect(px - 6, py + 9, 4, 4);
+    ctx.fillRect(px + 3, py + 16, 4, 4);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(px + 4, py + 8, 4, 4);
+
+    // HUD
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(`距離: ${Math.floor(runnerState.dist)}m   コイン: ${runnerState.coins}`, 12, 20);
+
+    runnerState.rafId = requestAnimationFrame(loopRunner);
+  }
+}
+
+// =========================================================
+// 🎰 3リール回転式クッキースロット＆クッキークラフト描画
+// =========================================================
+let slotBetPct = 0.01;
+let isSpinning = false;
+
+function renderArcadeTab() {
+  const best = state.runnerBest || 0;
+  const bestEl = document.getElementById('run-best-label');
+  if (bestEl) bestEl.textContent = `最高記録: ${best}m (永続CpS +${(best * 0.2).toFixed(1)}%)`;
+
+  const betAmt = Math.max(10, Math.floor(state.cookies * slotBetPct));
+  const betLabel = document.getElementById('slot-bet-label');
+  if (betLabel) betLabel.textContent = `賭け金: ${fmt(betAmt)} クッキー`;
+
+  // クラフト素材バー
+  const matBar = document.getElementById('mat-bar');
+  if (matBar && typeof CRAFT_MATERIALS !== 'undefined') {
+    if (!state.mats) state.mats = { m_sugar: 0, m_cacao: 0, m_butter: 0, m_scale: 0 };
+    matBar.innerHTML = CRAFT_MATERIALS.map(m =>
+      `<span class="mat-chip">${m.name}: <b>${state.mats[m.id] || 0}</b>個</span>`
+    ).join('');
+  }
+
+  // クラフト装備カード
+  const craftGrid = document.getElementById('craft-grid');
+  if (craftGrid && typeof CRAFT_ITEMS !== 'undefined') {
+    if (!state.crafts) state.crafts = {};
+    craftGrid.innerHTML = CRAFT_ITEMS.map(it => {
+      const lv = state.crafts[it.id] || 0;
+      const mult = lv + 1;
+      const costStr = Object.entries(it.cost).map(([k, v]) => {
+        const mObj = CRAFT_MATERIALS.find(x => x.id === k);
+        return `${mObj ? mObj.name.slice(0, 4) : k}×${v * mult}`;
+      }).join(' ');
+      return `
+        <div class="craft-card ${lv > 0 ? 'crafted' : ''}" data-id="${it.id}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b style="color:#ffd54f;">🔨 ${it.name}</b>
+            <span style="color:#81d4fa;font-weight:bold;">Lv.${lv}/10</span>
+          </div>
+          <p style="color:#cfd8dc;font-size:0.64rem;margin:3px 0;">${it.desc}</p>
+          <div style="color:#a5d6a7;font-size:0.64rem;font-weight:bold;">${lv >= 10 ? '✨ 最大強化完了' : '必要: ' + costStr}</div>
+        </div>
+      `;
+    }).join('');
+
+    craftGrid.querySelectorAll('.craft-card').forEach(card => {
+      card.onclick = () => {
+        const it = CRAFT_ITEMS.find(x => x.id === card.dataset.id);
+        if (!it) return;
+        const lv = state.crafts[it.id] || 0;
+        if (lv >= 10) return toast('すでに最大Lv.10まで錬成済みです！');
+        const mult = lv + 1;
+        for (const [k, v] of Object.entries(it.cost)) {
+          if ((state.mats[k] || 0) < v * mult) return toast('クラフト素材が足りません！2Dランナーやスロットで集めよう！');
+        }
+        for (const [k, v] of Object.entries(it.cost)) {
+          state.mats[k] -= v * mult;
+        }
+        state.crafts[it.id] = lv + 1;
+        playSound('craft');
+        saveGame();
+        renderArcadeTab();
+        updateUI();
+        toast(`🔨 「${it.name}」を Lv.${lv + 1} に錬成強化しました！`);
+      };
+    });
+  }
+}
+
+function setupSlotAndSound() {
+  const soundBtn = document.getElementById('sound-btn');
+  if (soundBtn) {
+    soundBtn.textContent = soundEnabled ? '🔊 音ON' : '🔇 音OFF';
+    soundBtn.onclick = () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('cc_sound', soundEnabled ? 'on' : 'off');
+      soundBtn.textContent = soundEnabled ? '🔊 音ON' : '🔇 音OFF';
+      if (soundEnabled) playSound('buy');
+    };
+  }
+
+  document.querySelectorAll('.slot-bet-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.slot-bet-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      slotBetPct = parseFloat(b.dataset.pct);
+      renderArcadeTab();
+    };
+  });
+
+  const spinBtn = document.getElementById('slot-spin-btn');
+  if (spinBtn) {
+    spinBtn.onclick = () => {
+      if (isSpinning) return;
+      const bet = Math.max(10, Math.floor(state.cookies * slotBetPct));
+      if (state.cookies < bet) return toast('クッキーが足りません！');
+
+      state.cookies -= bet;
+      isSpinning = true;
+      updateUI();
+      const msgEl = document.getElementById('slot-msg');
+      msgEl.textContent = '🎰 回転中...';
+
+      const diceLv = (state.crafts && state.crafts.eq_dice) || 0;
+      const symbols = ['🍪', '🍒', '🔔', '🍬', '💎', '👑', '7️⃣'];
+      const reels = [document.getElementById('reel-0'), document.getElementById('reel-1'), document.getElementById('reel-2')];
+
+      const pickSymbol = () => {
+        const r = Math.random();
+        const boost = diceLv * 0.015;
+        if (r < 0.04 + boost) return '7️⃣';
+        if (r < 0.12 + boost * 2) return '👑';
+        if (r < 0.24 + boost * 2) return '💎';
+        if (r < 0.38 + boost * 2) return '🍬';
+        if (r < 0.58) return '🔔';
+        if (r < 0.78) return '🍒';
+        return '🍪';
+      };
+
+      const finalRes = [pickSymbol(), pickSymbol(), pickSymbol()];
+      let ticks = 0;
+      const iv = setInterval(() => {
+        ticks++;
+        playSound('reel');
+        if (ticks < 10) reels[0].textContent = symbols[ticks % symbols.length];
+        else reels[0].textContent = finalRes[0];
+
+        if (ticks < 16) reels[1].textContent = symbols[(ticks + 2) % symbols.length];
+        else reels[1].textContent = finalRes[1];
+
+        if (ticks < 22) reels[2].textContent = symbols[(ticks + 4) % symbols.length];
+        else {
+          reels[2].textContent = finalRes[2];
+          clearInterval(iv);
+          isSpinning = false;
+          evaluateSlot(finalRes, bet);
+        }
+      }, 65);
+    };
+  }
+}
+
+function evaluateSlot(res, bet) {
+  const msgEl = document.getElementById('slot-msg');
+  const [a, b, c] = res;
+  if (a === b && b === c) {
+    playSound('jackpot');
+    grantRandomMaterial(2);
+    if (a === '7️⃣') {
+      const win = bet * 500;
+      state.cookies += win; state.totalCookies += win;
+      cpsMult = 77; buffSec = 45;
+      document.getElementById('buff-name').textContent = 'スロット777大当たり（77倍フィーバー）';
+      document.getElementById('buff-bar').classList.remove('hidden');
+      msgEl.innerHTML = `<b style="color:#ffd54f;">🎊 777 JACKPOT!! +${fmt(win)} クッキー ＆ 77倍フィーバー！</b>`;
+    } else if (a === '👑') {
+      const win = bet * 100;
+      state.cookies += win; state.totalCookies += win;
+      msgEl.innerHTML = `<b style="color:#ffd54f;">👑 王冠揃い！100倍配当 +${fmt(win)} クッキー！</b>`;
+    } else if (a === '💎') {
+      state.chips += 5; state.prestige += 5;
+      const win = bet * 30;
+      state.cookies += win; state.totalCookies += win;
+      msgEl.innerHTML = `<b style="color:#81d4fa;">💎 ダイヤ揃い！天界チップ+5枚 ＆ +${fmt(win)} クッキー！</b>`;
+    } else if (a === '🍬') {
+      state.sugarLumps += 3;
+      const win = bet * 20;
+      state.cookies += win; state.totalCookies += win;
+      msgEl.innerHTML = `<b style="color:#f48fb1;">🍬 砂糖玉揃い！砂糖玉+3個 ＆ +${fmt(win)} クッキー！</b>`;
+    } else {
+      const win = bet * 15;
+      state.cookies += win; state.totalCookies += win;
+      msgEl.innerHTML = `<b style="color:#a5d6a7;">✨ 3つ揃い！15倍配当 +${fmt(win)} クッキー！</b>`;
+    }
+  } else if (a === b || b === c || a === c) {
+    playSound('buy');
+    const win = Math.floor(bet * 2.5);
+    state.cookies += win; state.totalCookies += win;
+    if (Math.random() < 0.35) grantRandomMaterial(1);
+    msgEl.innerHTML = `<span style="color:#81c784;">👍 2つ一致！2.5倍配当 +${fmt(win)} クッキー！</span>`;
+  } else {
+    msgEl.innerHTML = `<span style="color:#bcaaa4;">ハズレ… 次こそ大当たりを狙おう！</span>`;
+  }
+  saveGame();
+  renderArcadeTab();
+  updateUI();
+}
+
+// =========================================================
+// 既存のやりこみ＆画面更新・セーブ／ロード・メインループ
+// =========================================================
 function renderEndgameTab() {
   const spGrid = document.getElementById('spell-grid');
   if (spGrid) {
@@ -291,6 +754,7 @@ function renderEndgameTab() {
       card.onclick = () => {
         const sp = GRIMOIRE_SPELLS.find(x => x.id === card.dataset.id);
         if (!sp || state.mp < sp.mp) return toast('MPが足りません！');
+        playSound('spell');
         state.mp -= sp.mp;
         state.spellsCast = (state.spellsCast || 0) + 1;
         if (sp.id === 'sp_conjure') {
@@ -340,6 +804,7 @@ function renderEndgameTab() {
       slotEl.onclick = () => {
         const key = slotEl.dataset.slot;
         if (state.selectedGod) {
+          playSound('buy');
           Object.keys(state.pantheon).forEach(k => { if (state.pantheon[k] === state.selectedGod) state.pantheon[k] = null; });
           state.pantheon[key] = state.selectedGod;
           state.selectedGod = null;
@@ -388,7 +853,9 @@ function renderEndgameTab() {
       <button id="dungeon-strike-btn" class="lv-up-btn" style="margin-top:4px;padding:4px 12px;" tabindex="-1">⚔️ 追撃アタック！（クリックで追加ダメージ）</button>
     `;
     dBattle.querySelector('#dungeon-strike-btn').onclick = () => {
+      playSound('hit');
       damageDungeonEnemy(atk * 2);
+      renderEndgameTab();
     };
 
     document.getElementById('relic-count').textContent = (state.relics || []).length;
@@ -421,6 +888,7 @@ function renderEndgameTab() {
         const c = SEASON_COOKIES.find(x => x.id === card.dataset.id);
         if (!c || (state.seasonBought || []).includes(c.id)) return;
         if (state.cookies < c.cost) return toast('クッキーが足りません！');
+        playSound('buy');
         state.cookies -= c.cost;
         state.seasonBought.push(c.id);
         saveGame(); checkAchievements(); renderEndgameTab(); updateUI();
@@ -436,6 +904,7 @@ function damageDungeonEnemy(dmg) {
     const fl = state.dungeonFloor || 1;
     const reward = Math.max(200, getTotalCpS() * 15);
     state.cookies += reward; state.totalCookies += reward;
+    if (fl % 3 === 0) grantRandomMaterial(1);
 
     const skru = getPantheonPower('g_skru');
     const dropChance = (fl % 5 === 0 ? 0.65 : 0.22) * (1 + skru * 0.8);
@@ -453,6 +922,7 @@ function damageDungeonEnemy(dmg) {
     checkAchievements();
   }
 }
+
 function renderAllViews() {
   const ring = document.getElementById('cursor-ring');
   const cCount = Math.min(36, getBldCount(state, 'cursor'));
@@ -473,6 +943,7 @@ function renderAllViews() {
     bug.style.left = `${115 + Math.cos(rad) * 86 - 14}px`; bug.style.top = `${115 + Math.sin(rad) * 86 - 14}px`;
     bug.onclick = (e) => {
       e.stopPropagation(); w.hp--;
+      playSound('hit');
       if (w.hp <= 0) {
         const skruMult = 1.2 + getPantheonPower('g_skru') * 0.6;
         const reward = Math.floor(w.stored * skruMult);
@@ -493,7 +964,10 @@ function renderAllViews() {
     row.innerHTML = `<div class="show-head"><span>${b.name} Lv.${b.lv} (${b.count})</span><button class="lv-up-btn" ${state.sugarLumps < b.lv ? 'disabled' : ''}>砂糖玉${b.lv}個でLvUP</button></div><div class="show-icons">${artUnit.repeat(Math.min(22, b.count))}</div>`;
     row.querySelector('button').tabIndex = -1;
     row.querySelector('button').onclick = () => {
-      if (state.sugarLumps >= b.lv) { state.sugarLumps -= b.lv; b.lv++; saveGame(); toast(`${b.name} が Lv.${b.lv} に上昇！(効率+15%)`); renderAllViews(); }
+      if (state.sugarLumps >= b.lv) {
+        playSound('buy');
+        state.sugarLumps -= b.lv; b.lv++; saveGame(); toast(`${b.name} が Lv.${b.lv} に上昇！(効率+15%)`); renderAllViews();
+      }
     };
     box.appendChild(row);
   });
@@ -513,6 +987,7 @@ function renderAllViews() {
       cell.onclick = () => {
         const seed = SEEDS.find(x => x.id === state.selectedSeed);
         if (state.cookies < seed.cost) return toast('クッキーが足りません！');
+        playSound('buy');
         state.cookies -= seed.cost; state.garden[i] = { id: seed.id, sec: seed.growSec }; saveGame(); renderAllViews();
       };
     } else {
@@ -520,6 +995,7 @@ function renderAllViews() {
       const ready = plot.sec <= 0;
       cell.innerHTML = `<div style="width:26px;height:26px;">${getArtSVG(seed.art || 'farm')}</div><span>${ready ? '収穫！' : plot.sec + '秒'}</span>`;
       if (ready) cell.onclick = () => {
+        playSound('coin');
         const rew = Math.max(seed.cost * 2, getTotalCpS() * seed.rewardMult * (1 + hb.bld_farm * 0.5));
         state.cookies += rew; state.totalCookies += rew; state.garden[i] = null;
         if (seed.id === 'clover') {
@@ -533,12 +1009,9 @@ function renderAllViews() {
     gGrid.appendChild(cell);
   });
 
-  if (!document.getElementById('view-endgame').classList.contains('hidden')) {
-    renderEndgameTab();
-  }
-  if (!document.getElementById('view-legacy').classList.contains('hidden')) {
-    mountCosmicTree(document.getElementById('heavenly-tree'), () => updateUI());
-  }
+  if (!document.getElementById('view-endgame').classList.contains('hidden')) renderEndgameTab();
+  if (!document.getElementById('view-arcade').classList.contains('hidden')) renderArcadeTab();
+  if (!document.getElementById('view-legacy').classList.contains('hidden')) mountCosmicTree(document.getElementById('heavenly-tree'), () => updateUI());
 }
 
 function renderStore() {
@@ -557,6 +1030,7 @@ function renderStore() {
     tile.innerHTML = `<div style="width:30px;height:30px;">${getArtSVG(u.art)}</div>`;
     tile.onclick = () => {
       if (state.cookies < u.cost) return toast('クッキーが足りません！');
+      playSound('buy');
       state.cookies -= u.cost; state.boughtUps.push(u.id);
       if (u.id === 'u_pledge') { state.wrinklers = []; }
       saveGame(); toast(`「${u.name}」を購入！`);
@@ -574,6 +1048,7 @@ function renderStore() {
     row.onclick = () => {
       const cost = getBldCost(b, multMode);
       if (state.cookies < cost) return;
+      playSound('buy');
       state.cookies -= cost; b.count += multMode;
       saveGame(); renderStore(); renderAllViews(); updateUI();
     };
@@ -641,7 +1116,7 @@ function updateUI() {
   document.getElementById('stats-box').innerHTML =
     `所持クッキー: <b>${fmt(state.cookies)}</b> ｜ 累計クッキー: <b>${fmt(state.totalCookies)}</b><br>` +
     `クリック生産力: <b>${fmt(getClickPower())}</b> ｜ 習得天界スキル: <b>${state.heavenlyBought.length}/${HEAVENLY_SKILLS.length}</b><br>` +
-    `呪文詠唱: <b>${state.spellsCast || 0}回</b> ｜ ダンジョン: <b>地下${state.dungeonFloor || 1}階</b> ｜ レリック: <b>${(state.relics || []).length}/24種</b> ｜ 季節菓子: <b>${(state.seasonBought || []).length}/20種</b>`;
+    `2Dランナー最高記録: <b>${state.runnerBest || 0}m</b> ｜ 地下<b>${state.dungeonFloor || 1}階</b> ｜ レリック: <b>${(state.relics || []).length}/24種</b>`;
 
   UPGRADES.forEach(u => {
     const el = document.getElementById(`up-${u.id}`);
@@ -667,17 +1142,18 @@ function spawnMiniCookie(x, y) {
   setTimeout(() => mc.remove(), 700);
 }
 
-// オートクリッカー完全許可（マウス・タッチ・連打ツール・プログラム連打すべて受付）
 const bigCookieBtn = document.getElementById('big-cookie');
 bigCookieBtn.innerHTML = getCookieSVG(false);
 bigCookieBtn.tabIndex = -1;
 bigCookieBtn.onclick = (e) => {
   bigCookieBtn.blur();
+  playSound('click');
   const rect = bigCookieBtn.getBoundingClientRect();
   const cx = (e && e.clientX) ? e.clientX : (rect.left + rect.width / 2);
   const cy = (e && e.clientY) ? e.clientY : (rect.top + rect.height / 2);
   const p = getClickPower();
   state.cookies += p; state.totalCookies += p; state.clicks++;
+  if (Math.random() < 0.015) grantRandomMaterial(1);
   spawnMiniCookie(cx, cy);
   const pop = document.createElement('div'); pop.className = 'pop-text'; pop.textContent = `+${fmt(p)}`;
   pop.style.left = `${cx - 20}px`; pop.style.top = `${cy - 25}px`;
@@ -701,6 +1177,7 @@ document.querySelectorAll('.mult-btn').forEach(btn => btn.onclick = () => {
 document.getElementById('feed-dragon-btn').onclick = () => {
   const nextD = DRAGON_LEVELS[state.dragonLv + 1];
   if (nextD && state.cookies >= nextD.cost) {
+    playSound('jackpot');
     state.cookies -= nextD.cost; state.dragonLv++;
     saveGame(); toast(`ドラゴンが「${nextD.name}」に進化！`); checkAchievements(); updateUI();
   }
@@ -734,6 +1211,7 @@ document.getElementById('ascend-btn').onclick = () => {
   const gain = state.totalCookies < 1000000 ? 0 : Math.max(0, Math.floor(Math.cbrt(state.totalCookies / 1000000)) - state.prestige);
   if (gain <= 0) return toast('昇天には累計100万クッキー以上が必要です！');
   if (!confirm(`昇天してヘブンリーチップス +${gain}枚 を獲得し、全${HEAVENLY_SKILLS.length}星座の宇宙ツリーへ進みますか？`)) return;
+  playSound('jackpot');
   state.prestige += gain; state.chips += gain;
   const hb = getHeavenlyBonuses();
   state.cookies = hasH('h_legacy') ? Math.floor(1000 * (1 + hb.cps * 10)) : 0;
@@ -776,6 +1254,9 @@ function loadGame() {
     if (Array.isArray(data.relics)) state.relics = data.relics;
     if (typeof data.season === 'string') state.season = data.season;
     if (Array.isArray(data.seasonBought)) state.seasonBought = data.seasonBought;
+    if (typeof data.runnerBest === 'number') state.runnerBest = data.runnerBest;
+    if (data.mats && typeof data.mats === 'object') state.mats = data.mats;
+    if (data.crafts && typeof data.crafts === 'object') state.crafts = data.crafts;
     if (Array.isArray(data.blds)) {
       data.blds.forEach(sb => {
         const target = state.blds.find(b => b.id === sb.id);
@@ -785,7 +1266,7 @@ function loadGame() {
   } catch (e) {}
 }
 
-document.getElementById('save-btn').onclick = () => { saveGame(); toast('💾 セーブしました！'); };
+document.getElementById('save-btn').onclick = () => { saveGame(); playSound('buy'); toast('💾 セーブしました！'); };
 document.getElementById('reset-btn').onclick = () => {
   if (confirm('全データを初期化しますか？')) { localStorage.removeItem('cookieDeluxeSave_v3'); location.reload(); }
 };
@@ -793,6 +1274,8 @@ window.addEventListener('beforeunload', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
 loadGame();
+initRunnerGame();
+setupSlotAndSound();
 renderStore(); renderAllViews(); checkAchievements(); updateUI();
 
 setInterval(() => {
@@ -821,6 +1304,7 @@ setInterval(() => {
   const atk = Math.max(5, Math.floor((10 + totalBlds * 2 + state.dragonLv * 40) * cycl));
   damageDungeonEnemy(atk);
   if (!document.getElementById('view-endgame').classList.contains('hidden')) renderEndgameTab();
+  if (!document.getElementById('view-arcade').classList.contains('hidden')) renderArcadeTab();
 
   if (isApocalypse() && state.wrinklers.length < 8 && Math.random() < 0.15) {
     state.wrinklers.push({ hp: 3, stored: 0 }); renderAllViews();
@@ -843,7 +1327,6 @@ setInterval(() => {
   saveGame();
 }, 4000);
 
-// キーボードのTab+Enter/Space誤爆のみ防止（オートクリッカーのクリックイベントはすべて許可）
 document.querySelectorAll('button').forEach(b => b.tabIndex = -1);
 window.addEventListener('keydown', e => {
   if (['Tab', 'Enter', ' '].includes(e.key) && document.activeElement?.tagName !== 'INPUT') {
