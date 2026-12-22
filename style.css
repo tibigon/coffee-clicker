@@ -101,11 +101,11 @@ body {
 }
 .top-nav {
   display: flex; background: #2c1a0e; border-bottom: 3px solid #5c3a1e;
-  padding: 6px; gap: 5px; flex-wrap: wrap; align-items: center; z-index: 20;
+  padding: 6px; gap: 4px; flex-wrap: wrap; align-items: center; z-index: 20;
 }
 .nav-tab {
-  padding: 5px 8px; background: #3e2716; border: 1.5px solid #795548; color: #ffe0b2;
-  border-radius: 6px; font-size: 0.72rem; font-weight: bold; cursor: pointer; white-space: nowrap;
+  padding: 5px 7px; background: #3e2716; border: 1.5px solid #795548; color: #ffe0b2;
+  border-radius: 6px; font-size: 0.7rem; font-weight: bold; cursor: pointer; white-space: nowrap;
 }
 .nav-tab.active { background: #6d4c41; border-color: #ffd54f; color: #fff; }
 .nav-tab.danger { color: #ff8a80; margin-left: auto; }
@@ -153,7 +153,7 @@ body {
 }
 .plot-cell span { font-size: 0.66rem; color: #ffe0b2; font-weight: bold; }
 
-/* 新やりこみUI：魔導書グリモア・パンテオン神殿・クッキーダンジョン・季節イベント */
+/* 魔導書・パンテオン・ダンジョン・季節 */
 .mp-bar-bg {
   width: 100%; height: 12px; background: #1a0b2e; border: 1.5px solid #ab47bc;
   border-radius: 8px; overflow: hidden; margin: 6px 0 10px;
@@ -198,6 +198,51 @@ body {
 }
 .relic-card.owned { border-color: #ffd54f; background: #362413; }
 .relic-card.locked { opacity: 0.4; }
+
+/* 新追加：2Dアクション「クッキーランナー」・スロット・クッキークラフト */
+.runner-wrap {
+  position: relative; width: 100%; max-width: 560px; margin: 8px auto 0;
+  border: 2px solid #ffd54f; border-radius: 10px; overflow: hidden; background: #0b192c;
+}
+#runner-canvas { display: block; width: 100%; height: 210px; cursor: pointer; }
+.runner-overlay {
+  position: absolute; inset: 0; background: rgba(6, 12, 26, 0.82);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 12px; z-index: 10;
+}
+
+.slot-bet-bar { display: flex; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+.slot-bet-btn {
+  padding: 4px 10px; background: #2c1a0e; border: 1.5px solid #8d6e63; color: #ffe0b2;
+  border-radius: 6px; font-size: 0.72rem; font-weight: bold; cursor: pointer;
+}
+.slot-bet-btn.active { background: #ffd54f; color: #2b1800; border-color: #fff; }
+.slot-machine {
+  background: linear-gradient(180deg, #2a1010, #140606); border: 2px solid #ffd54f;
+  border-radius: 10px; padding: 10px; max-width: 420px; margin: 4px auto 0;
+}
+.slot-reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.slot-reel {
+  height: 68px; background: #0c0606; border: 2px solid #ff8f00; border-radius: 8px;
+  display: flex; justify-content: center; align-items: center; font-size: 2.1rem;
+  box-shadow: inset 0 0 14px rgba(255, 213, 79, 0.35);
+}
+
+.mat-bar {
+  display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px;
+  background: #140b06; border: 1px solid #5c3a1e; border-radius: 8px; padding: 6px 8px;
+}
+.mat-chip {
+  background: #2c1a0e; border: 1px solid #8d6e63; border-radius: 12px;
+  padding: 2px 9px; font-size: 0.72rem; color: #ffe0b2; font-weight: bold;
+}
+.craft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 7px; }
+.craft-card {
+  background: #1e130b; border: 1.5px solid #795548; border-radius: 8px; padding: 7px;
+  font-size: 0.7rem; cursor: pointer; transition: transform 0.1s, border-color 0.2s;
+}
+.craft-card:hover { border-color: #ffd54f; transform: translateY(-2px); }
+.craft-card.crafted { border-color: #ffd54f; background: #382512; }
 
 /* 統計・実績 */
 .stats-panel { background: rgba(0,0,0,0.45); border: 1.5px solid #5c3a1e; border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.7; margin-bottom: 10px; }
