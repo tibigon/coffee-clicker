@@ -1,4 +1,4 @@
-// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（通信URL修正＆検索完全対応・完全版）
+// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（同期ズレ解消・競合防止マージ完全版）
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
   const NPOINT_URL = 'https://api.npoint.io/314fb48f4f6d6d515d08';
@@ -27,6 +27,7 @@
   let lastHandledBroadcastId = localStorage.getItem('cc_last_bc') || '';
   let searchQuery = '';
   let selectedTargetId = null;
+  let syncStatusText = 'サーバー接続中...';
 
   const banScreen = document.createElement('div');
   banScreen.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(20,0,0,0.97);color:#ff5252;z-index:99999;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;';
@@ -52,6 +53,7 @@
           <div id="net-summary" style="font-size:0.72rem;color:#bcaaa4;margin-top:2px;">同期中...</div>
         </div>
         <div style="display:flex;gap:6px;">
+          <button id="force-sync-btn" tabindex="-1" style="background:#1b3652;color:#81d4fa;border:1px solid #4fc3f7;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:0.72rem;">🔄 今すぐ同期</button>
           <button id="email-auth-btn" tabindex="-1" style="background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:0.72rem;">オーナー認証</button>
           <button id="admin-logout-btn" tabindex="-1" style="display:none;background:#4a1414;color:#ff8a80;border:1px solid #ff5252;padding:4px 9px;border-radius:6px;cursor:pointer;font-size:0.72rem;">認証解除</button>
           <button id="net-close" tabindex="-1" style="background:#3e2716;color:#fff;border:1px solid #8d6e63;padding:4px 12px;border-radius:6px;cursor:pointer;font-weight:bold;">閉じる</button>
@@ -114,6 +116,25 @@
     b.onclick = () => triggerGlobalEvent(b.dataset.ev);
   });
 
+  // 競合防止：最新のサーバーJSONを取得してから自分の変更点だけを安全にマージしてPOSTする
+  async function mutateDB(mutatorFn) {
+    try {
+      const res = await fetch(NPOINT_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      const latest = await res.json();
+      const freshDb = (latest && typeof latest.players === 'object') ? latest : { players: {} };
+      mutatorFn(freshDb);
+      db = freshDb;
+      await fetch(NPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(freshDb)
+      });
+      syncStatusText = `同期完了 (${new Date().toLocaleTimeString()})`;
+    } catch (e) {
+      syncStatusText = '⚠️ 通信リトライ中';
+    }
+  }
+
   function runSelfCheat(act) {
     if (isAdmin !== true) return;
     if (act === 'cookies_1e16') {
@@ -157,14 +178,15 @@
     if (typeof renderAllViews === 'function') renderAllViews();
     if (typeof checkAchievements === 'function') checkAchievements();
     if (typeof updateUI === 'function') updateUI();
+    syncNow();
   }
 
   async function triggerGlobalEvent(evType) {
     if (isAdmin !== true) return;
     const evId = 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    db.globalEvent = { id: evId, type: evType, ts: Date.now(), by: myName };
-    applyGlobalEvent(db.globalEvent);
-    await saveDB();
+    const evObj = { id: evId, type: evType, ts: Date.now(), by: myName };
+    applyGlobalEvent(evObj);
+    await mutateDB(fresh => { fresh.globalEvent = evObj; });
     toast('🌍 全オンラインプレイヤーへ全体イベントを発信しました！');
   }
 
@@ -194,11 +216,10 @@
     if (isAdmin !== true) return;
     const msg = document.getElementById('bc-input').value.trim();
     if (!msg) return;
-    const bcId = 'bc_' + Date.now();
-    db.broadcast = { id: bcId, msg, ts: Date.now(), by: myName };
+    const bcObj = { id: 'bc_' + Date.now(), msg, ts: Date.now(), by: myName };
     document.getElementById('bc-input').value = '';
-    applyBroadcast(db.broadcast);
-    await saveDB();
+    applyBroadcast(bcObj);
+    await mutateDB(fresh => { fresh.broadcast = bcObj; });
     toast('📢 全員にアナウンスを配信しました');
   };
 
@@ -220,6 +241,7 @@
       localStorage.setItem('cc_admin_hash', TARGET_HASH);
       isAdmin = true;
       renderPanel();
+      syncNow();
       toast('🛠️ オーナー認証成功！フル管理者コンソールを解放しました');
     } else {
       toast('メールアドレスが一致しません');
@@ -240,10 +262,16 @@
       myName = v; localStorage.setItem('cc_uname', myName);
       if (signEl) signEl.textContent = `${myName}のベーカリー`;
       toast('名前を変更しました');
+      syncNow();
     }
   };
 
-  // 日本語IME変換確定を含む全入力イベント対応
+  document.getElementById('force-sync-btn').onclick = async () => {
+    toast('🔄 サーバーと最新状態を同期中...');
+    await syncNow();
+    renderPanel();
+  };
+
   const searchInput = document.getElementById('player-search');
   const updateSearch = () => {
     searchQuery = (searchInput.value || '').trim().toLowerCase();
@@ -274,7 +302,6 @@
       selectedTargetId = null;
     }
 
-    // ローカルの自分自身も常にリスト候補に保証
     const now = Date.now();
     const mergedPlayers = { ...(db.players || {}) };
     if (!mergedPlayers[MY_ID]) {
@@ -287,12 +314,11 @@
     const listEl = document.getElementById('player-list');
     listEl.innerHTML = '';
     const allPlayers = Object.values(mergedPlayers);
-    const onlineCnt = allPlayers.filter(p => (now - (p.ts || 0)) < 15000 && !p.banned).length;
+    const onlineCnt = allPlayers.filter(p => (now - (p.ts || 0)) < 20000 && !p.banned).length;
     const totalCookiesSum = allPlayers.reduce((sum, p) => sum + (Number(p.cookies) || 0), 0);
 
     document.getElementById('net-summary').textContent =
-      `🟢 オンライン: ${onlineCnt}人 ／ 登録総数: ${allPlayers.length}人 ／ 総流通クッキー: ${fmt(totalCookiesSum)}枚` +
-      (searchQuery ? ` （検索中: 「${searchQuery}」）` : '');
+      `🟢 オンライン: ${onlineCnt}人 ／ 登録総数: ${allPlayers.length}人 ／ 総流通: ${fmt(totalCookiesSum)}枚 ｜ ${syncStatusText}`;
 
     const list = allPlayers
       .filter(p => admin || !p.banned)
@@ -304,7 +330,7 @@
     }
 
     list.forEach((p, idx) => {
-      const isOnline = (now - (p.ts || 0)) < 15000;
+      const isOnline = (now - (p.ts || 0)) < 20000;
       const isSelected = selectedTargetId === p.id;
       const row = document.createElement('div');
       row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:${p.banned ? '#3b0d0d' : isSelected ? '#362312' : '#2c1a0e'};border:1.5px solid ${p.banned ? '#ff5252' : isSelected ? '#4fc3f7' : '#5c3a1e'};border-radius:8px;font-size:0.8rem;gap:6px;`;
@@ -332,21 +358,32 @@
       if (admin) {
         row.querySelector('.v-btn').onclick = () => { selectedTargetId = p.id; renderPanel(); showDetail(p); };
         row.querySelector('.g-btn').onclick = async () => {
-          if (!db.players[p.id]) db.players[p.id] = p;
-          db.players[p.id].giftPack = { cookies: 1e12, sugar: 25, fever: true, ts: Date.now() };
-          await saveDB();
+          await mutateDB(fresh => {
+            if (!fresh.players[p.id]) fresh.players[p.id] = { ...p };
+            fresh.players[p.id].giftPack = { cookies: 1e12, sugar: 25, fever: true, ts: Date.now() };
+          });
+          renderPanel();
           toast(`🎁 「${p.name}」にギフト（+1兆・砂糖25・77倍フィーバー）を送りました！`);
         };
         row.querySelector('.d-btn').onclick = async () => {
           if (!confirm(`「${p.name}」のセーブデータを完全初期化（削除）しますか？`)) return;
-          if (db.players[p.id]) db.players[p.id].deleted = true;
-          await saveDB(); renderPanel(); toast(`🗑️ ${p.name} のデータを削除しました`);
+          await mutateDB(fresh => {
+            if (!fresh.players[p.id]) fresh.players[p.id] = { ...p };
+            fresh.players[p.id].deleted = true;
+            fresh.players[p.id].cookies = 0;
+          });
+          renderPanel();
+          toast(`🗑️ ${p.name} のデータを削除しました`);
         };
         row.querySelector('.b-btn').onclick = async () => {
-          if (!db.players[p.id]) db.players[p.id] = p;
-          db.players[p.id].banned = !db.players[p.id].banned;
-          await saveDB(); renderPanel();
-          toast(db.players[p.id]?.banned ? `🚫 ${p.name} をBANしました` : `✅ ${p.name} のBANを解除しました`);
+          let nextBan = false;
+          await mutateDB(fresh => {
+            if (!fresh.players[p.id]) fresh.players[p.id] = { ...p };
+            nextBan = !fresh.players[p.id].banned;
+            fresh.players[p.id].banned = nextBan;
+          });
+          renderPanel();
+          toast(nextBan ? `🚫 ${p.name} をBANしました` : `✅ ${p.name} のBANを解除しました`);
         };
       }
       listEl.appendChild(row);
@@ -385,46 +422,53 @@
     det.querySelector('#set-go').onclick = async () => {
       const val = Number(setVInput.value);
       if (isNaN(val) || val < 0) return;
-      if (!db.players[p.id]) db.players[p.id] = p;
-      db.players[p.id].forceCookies = val;
-      await saveDB(); renderPanel(); toast(`✏️ 「${p.name}」のクッキー数を ${fmt(val)} に書き換えました`);
+      if (p.id === MY_ID) {
+        state.cookies = val;
+        if (val > state.totalCookies) state.totalCookies = val;
+        if (typeof saveGame === 'function') saveGame();
+        updateUI();
+      }
+      await mutateDB(fresh => {
+        if (!fresh.players[p.id]) fresh.players[p.id] = { ...p };
+        fresh.players[p.id].cookies = val;
+        if (p.id !== MY_ID) fresh.players[p.id].forceCookies = val;
+      });
+      renderPanel();
+      toast(`✏️ 「${p.name}」のクッキー数を ${fmt(val)} に書き換えました`);
     };
     det.querySelector('#toggle-adm-btn').onclick = async () => {
-      if (!db.players[p.id]) db.players[p.id] = p;
-      db.players[p.id].admin = !db.players[p.id].admin;
-      await saveDB(); renderPanel();
-      toast(db.players[p.id].admin ? `👑 ${p.name} に管理者権限を付与しました` : `⬇️ ${p.name} の管理者権限を剥奪しました`);
+      let nextAdm = false;
+      await mutateDB(fresh => {
+        if (!fresh.players[p.id]) fresh.players[p.id] = { ...p };
+        nextAdm = !fresh.players[p.id].admin;
+        fresh.players[p.id].admin = nextAdm;
+      });
+      renderPanel();
+      toast(nextAdm ? `👑 ${p.name} に管理者権限を付与しました` : `⬇️ ${p.name} の管理者権限を剥奪しました`);
     };
     det.querySelector('#force-ascend-btn').onclick = async () => {
       if (!confirm(`「${p.name}」に強制転生（施設・所持クッキーリセット）を実行しますか？`)) return;
-      if (!db.players[p.id]) db.players[p.id] = p;
-      db.players[p.id].forceAscend = true;
-      await saveDB(); renderPanel(); toast(`🌀 ${p.name} に強制転生コマンドを送信しました`);
-    };
-  }
-
-  async function saveDB() {
-    try {
-      await fetch(NPOINT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(db)
+      await mutateDB(fresh => {
+        if (!fresh.players[p.id]) fresh.players[p.id] = { ...p };
+        fresh.players[p.id].forceAscend = true;
       });
-    } catch (e) {}
+      renderPanel();
+      toast(`🌀 ${p.name} に強制転生コマンドを送信しました`);
+    };
   }
 
   async function syncNow() {
     if (isSyncing) return;
     isSyncing = true;
     try {
-      const res = await fetch(NPOINT_URL + '?t=' + Date.now());
+      const res = await fetch(NPOINT_URL + '?t=' + Date.now(), { cache: 'no-store' });
       const data = await res.json();
-      db = (data && typeof data.players === 'object') ? data : { players: {} };
+      const freshDb = (data && typeof data.players === 'object') ? data : { players: {} };
 
-      if (db.globalEvent) applyGlobalEvent(db.globalEvent);
-      if (db.broadcast) applyBroadcast(db.broadcast);
+      if (freshDb.globalEvent) applyGlobalEvent(freshDb.globalEvent);
+      if (freshDb.broadcast) applyBroadcast(freshDb.broadcast);
 
-      const me = db.players[MY_ID] || {};
+      const me = freshDb.players[MY_ID] || {};
       if (me.admin === true && !isAdmin) {
         isAdmin = true;
         localStorage.setItem('cc_admin_hash', TARGET_HASH);
@@ -437,13 +481,14 @@
         localStorage.removeItem('cookieDeluxeSave_v3');
         if (typeof saveGame === 'function') saveGame();
         updateUI();
-        delete db.players[MY_ID];
+        delete freshDb.players[MY_ID];
       } else {
         if (typeof me.forceCookies === 'number') {
           state.cookies = me.forceCookies;
           if (me.forceCookies > state.totalCookies) state.totalCookies = me.forceCookies;
           if (typeof saveGame === 'function') saveGame();
-          updateUI(); delete me.forceCookies;
+          updateUI();
+          delete me.forceCookies;
           toast('✏️ 管理者により所持クッキー数が変更されました');
         }
         if (me.forceAscend) {
@@ -452,7 +497,8 @@
           if (typeof saveGame === 'function') saveGame();
           if (typeof renderStore === 'function') renderStore();
           if (typeof renderAllViews === 'function') renderAllViews();
-          updateUI(); delete me.forceAscend;
+          updateUI();
+          delete me.forceAscend;
           toast('🌀 管理者により強制転生が実行されました');
         }
         if (me.giftPack) {
@@ -465,7 +511,8 @@
             document.getElementById('buff-bar').classList.remove('hidden');
           }
           if (typeof saveGame === 'function') saveGame();
-          updateUI(); delete me.giftPack;
+          updateUI();
+          delete me.giftPack;
           toast('🎁 管理者から特別ギフトが届きました！');
         }
 
@@ -473,22 +520,40 @@
         banScreen.style.display = isBanned ? 'flex' : 'none';
         const myBlds = {};
         state.blds.forEach(b => { if (b.count > 0) myBlds[b.id] = b.count; });
-        db.players[MY_ID] = {
-          id: MY_ID, name: myName, cookies: state.cookies, cps: getTotalCpS(),
-          prestige: state.prestige, banned: isBanned, admin: isAdmin, blds: myBlds, ts: Date.now()
+
+        freshDb.players[MY_ID] = {
+          ...me,
+          id: MY_ID,
+          name: myName,
+          cookies: state.cookies,
+          cps: getTotalCpS(),
+          prestige: state.prestige,
+          banned: isBanned,
+          admin: isAdmin,
+          blds: myBlds,
+          ts: Date.now()
         };
       }
 
-      await saveDB();
+      db = freshDb;
+      await fetch(NPOINT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(freshDb)
+      });
+
+      syncStatusText = `同期完了 (${new Date().toLocaleTimeString()})`;
       btn.textContent = isAdmin ? '🛠️ 管理者' : '🌐 オンライン';
       const activeTag = document.activeElement ? document.activeElement.tagName : '';
       if (modal.style.display === 'flex' && activeTag !== 'INPUT') renderPanel();
-    } catch (e) {}
+    } catch (e) {
+      syncStatusText = '⚠️ 同期エラー（再試行中）';
+    }
     isSyncing = false;
   }
 
   btn.onclick = async () => { modal.style.display = 'flex'; renderPanel(); await syncNow(); };
   document.getElementById('net-close').onclick = () => { modal.style.display = 'none'; };
 
-  setTimeout(() => { syncNow(); setInterval(syncNow, 4000); }, 800);
+  setTimeout(() => { syncNow(); setInterval(syncNow, 3000); }, 500);
 })();
