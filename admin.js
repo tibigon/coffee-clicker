@@ -1,4 +1,4 @@
-// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（検索修正＆管理者機能大幅強化・完全版）
+// GAS不要・npoint.io ＋ SHA-256暗号化メールアドレス認証（通信URL修正＆検索完全対応・完全版）
 (function initEmailLockedAdmin() {
   const TARGET_HASH = 'c81a9e779a530f734a1a10412d84692b84a45c7d787915688081e2c525f6d731';
   const NPOINT_URL = 'https://api.npoint.io/314fb48f4f6d6d515d08';
@@ -62,7 +62,7 @@
         <input id="my-name-in" type="text" value="${myName}" style="padding:5px 8px;background:#2c1a0e;color:#fff;border:1px solid #8d6e63;border-radius:5px;font-size:0.76rem;width:135px;">
         <button id="my-name-save" tabindex="-1" style="padding:5px 10px;background:#4fc3f7;color:#000;font-weight:bold;border:none;border-radius:5px;cursor:pointer;font-size:0.74rem;">名前変更</button>
         <div style="margin-left:auto;display:flex;gap:4px;align-items:center;">
-          <input id="player-search" type="text" placeholder="🔍 プレイヤー名・ID検索..." style="padding:5px 8px;background:#120a05;color:#fff;border:1px solid #6d4c41;border-radius:5px;font-size:0.75rem;width:175px;">
+          <input id="player-search" type="search" autocomplete="off" placeholder="🔍 プレイヤー名・ID検索..." style="padding:5px 8px;background:#120a05;color:#fff;border:1.5px solid #ffd54f;border-radius:5px;font-size:0.75rem;width:185px;">
           <button id="search-clear-btn" tabindex="-1" style="padding:5px 8px;background:#3e2716;color:#bcaaa4;border:1px solid #6d4c41;border-radius:5px;cursor:pointer;font-size:0.72rem;">クリア</button>
         </div>
       </div>
@@ -100,8 +100,9 @@
   document.body.appendChild(modal);
 
   modal.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('pointerdown', e => e.stopPropagation());
     inp.addEventListener('click', e => { e.stopPropagation(); inp.focus(); });
-    inp.addEventListener('keydown', e => { e.stopPropagation(); });
+    inp.addEventListener('keydown', e => e.stopPropagation());
   });
 
   modal.querySelectorAll('.adm-self').forEach(b => {
@@ -242,12 +243,14 @@
     }
   };
 
+  // 日本語IME変換確定を含む全入力イベント対応
   const searchInput = document.getElementById('player-search');
   const updateSearch = () => {
-    searchQuery = searchInput.value.trim().toLowerCase();
+    searchQuery = (searchInput.value || '').trim().toLowerCase();
     renderPanel();
   };
   searchInput.addEventListener('input', updateSearch);
+  searchInput.addEventListener('compositionend', updateSearch);
   searchInput.addEventListener('keyup', updateSearch);
   searchInput.addEventListener('change', updateSearch);
   document.getElementById('search-clear-btn').onclick = () => {
@@ -271,19 +274,29 @@
       selectedTargetId = null;
     }
 
+    // ローカルの自分自身も常にリスト候補に保証
+    const now = Date.now();
+    const mergedPlayers = { ...(db.players || {}) };
+    if (!mergedPlayers[MY_ID]) {
+      mergedPlayers[MY_ID] = {
+        id: MY_ID, name: myName, cookies: state.cookies, cps: getTotalCpS(),
+        prestige: state.prestige, banned: false, admin: isAdmin, ts: now
+      };
+    }
+
     const listEl = document.getElementById('player-list');
     listEl.innerHTML = '';
-    const now = Date.now();
-    const allPlayers = Object.values(db.players || {});
+    const allPlayers = Object.values(mergedPlayers);
     const onlineCnt = allPlayers.filter(p => (now - (p.ts || 0)) < 15000 && !p.banned).length;
     const totalCookiesSum = allPlayers.reduce((sum, p) => sum + (Number(p.cookies) || 0), 0);
 
     document.getElementById('net-summary').textContent =
-      `🟢 オンライン: ${onlineCnt}人 ／ 登録総数: ${allPlayers.length}人 ／ 総流通クッキー: ${fmt(totalCookiesSum)}枚`;
+      `🟢 オンライン: ${onlineCnt}人 ／ 登録総数: ${allPlayers.length}人 ／ 総流通クッキー: ${fmt(totalCookiesSum)}枚` +
+      (searchQuery ? ` （検索中: 「${searchQuery}」）` : '');
 
     const list = allPlayers
       .filter(p => admin || !p.banned)
-      .filter(p => !searchQuery || (p.name || '').toLowerCase().includes(searchQuery) || (p.id || '').toLowerCase().includes(searchQuery))
+      .filter(p => !searchQuery || String(p.name || '').toLowerCase().includes(searchQuery) || String(p.id || '').toLowerCase().includes(searchQuery))
       .sort((a, b) => (b.cookies || 0) - (a.cookies || 0));
 
     if (list.length === 0) {
@@ -319,7 +332,7 @@
       if (admin) {
         row.querySelector('.v-btn').onclick = () => { selectedTargetId = p.id; renderPanel(); showDetail(p); };
         row.querySelector('.g-btn').onclick = async () => {
-          if (!db.players[p.id]) return;
+          if (!db.players[p.id]) db.players[p.id] = p;
           db.players[p.id].giftPack = { cookies: 1e12, sugar: 25, fever: true, ts: Date.now() };
           await saveDB();
           toast(`🎁 「${p.name}」にギフト（+1兆・砂糖25・77倍フィーバー）を送りました！`);
@@ -330,7 +343,8 @@
           await saveDB(); renderPanel(); toast(`🗑️ ${p.name} のデータを削除しました`);
         };
         row.querySelector('.b-btn').onclick = async () => {
-          if (db.players[p.id]) db.players[p.id].banned = !db.players[p.id].banned;
+          if (!db.players[p.id]) db.players[p.id] = p;
+          db.players[p.id].banned = !db.players[p.id].banned;
           await saveDB(); renderPanel();
           toast(db.players[p.id]?.banned ? `🚫 ${p.name} をBANしました` : `✅ ${p.name} のBANを解除しました`);
         };
@@ -338,8 +352,8 @@
       listEl.appendChild(row);
     });
 
-    if (admin && selectedTargetId && db.players[selectedTargetId]) {
-      showDetail(db.players[selectedTargetId]);
+    if (admin && selectedTargetId && mergedPlayers[selectedTargetId]) {
+      showDetail(mergedPlayers[selectedTargetId]);
     }
   }
 
@@ -363,25 +377,28 @@
       </div>
     `;
     const setVInput = det.querySelector('#set-v');
+    setVInput.addEventListener('pointerdown', e => e.stopPropagation());
     setVInput.addEventListener('click', e => { e.stopPropagation(); setVInput.focus(); });
-    setVInput.addEventListener('keydown', e => { e.stopPropagation(); });
+    setVInput.addEventListener('keydown', e => e.stopPropagation());
 
     det.querySelector('#det-close').onclick = () => { selectedTargetId = null; det.style.display = 'none'; renderPanel(); };
     det.querySelector('#set-go').onclick = async () => {
       const val = Number(setVInput.value);
       if (isNaN(val) || val < 0) return;
-      if (db.players[p.id]) db.players[p.id].forceCookies = val;
+      if (!db.players[p.id]) db.players[p.id] = p;
+      db.players[p.id].forceCookies = val;
       await saveDB(); renderPanel(); toast(`✏️ 「${p.name}」のクッキー数を ${fmt(val)} に書き換えました`);
     };
     det.querySelector('#toggle-adm-btn').onclick = async () => {
-      if (!db.players[p.id]) return;
+      if (!db.players[p.id]) db.players[p.id] = p;
       db.players[p.id].admin = !db.players[p.id].admin;
       await saveDB(); renderPanel();
       toast(db.players[p.id].admin ? `👑 ${p.name} に管理者権限を付与しました` : `⬇️ ${p.name} の管理者権限を剥奪しました`);
     };
     det.querySelector('#force-ascend-btn').onclick = async () => {
       if (!confirm(`「${p.name}」に強制転生（施設・所持クッキーリセット）を実行しますか？`)) return;
-      if (db.players[p.id]) db.players[p.id].forceAscend = true;
+      if (!db.players[p.id]) db.players[p.id] = p;
+      db.players[p.id].forceAscend = true;
       await saveDB(); renderPanel(); toast(`🌀 ${p.name} に強制転生コマンドを送信しました`);
     };
   }
@@ -470,7 +487,7 @@
     isSyncing = false;
   }
 
-  btn.onclick = async () => { modal.style.display = 'flex'; await syncNow(); renderPanel(); };
+  btn.onclick = async () => { modal.style.display = 'flex'; renderPanel(); await syncNow(); };
   document.getElementById('net-close').onclick = () => { modal.style.display = 'none'; };
 
   setTimeout(() => { syncNow(); setInterval(syncNow, 4000); }, 800);
